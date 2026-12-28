@@ -1,0 +1,261 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Light-only surface system — glossy blue-white, deep royal accents. */
+:root {
+  --bg: 245 248 255; /* #F5F8FF */
+  --panel: 255 255 255; /* sidebar pure white */
+  --card: 255 255 255;
+  --edge: 228 235 245; /* #E4EBF5 */
+  --pill: 243 244 246; /* #F3F4F6 */
+  --active: 238 244 255; /* #EEF4FF */
+  --muted: 91 100 118; /* #5B6476 */
+  --fg: 9 14 26; /* #090E1A */
+}
+
+/* Dark theme: obsidian base + deep fintech blue ambient glow. */
+html.dark {
+  --bg: 8 10 18; /* #080A12 */
+  --panel: 14 16 25;
+  --card: 18 21 31;
+  --edge: 42 47 60;
+  --pill: 26 30 42;
+  --active: 32 37 50;
+  --muted: 148 163 184; /* #94A3B8 */
+  --fg: 248 250 252; /* #F8FAFC */
+}
+
+html.dark body {
+  background:
+    radial-gradient(900px 500px at 20% 0%, rgba(37, 99, 235, 0.2), transparent 70%),
+    radial-gradient(700px 420px at 100% 12%, rgba(56, 189, 248, 0.08), transparent 70%),
+    linear-gradient(180deg, #080a12 0%, #0a0c14 100%);
+}
+
+/* Gate: always-dark obsidian with vertical cobalt light streaks from the bottom. */
+.gate-streaks {
+  background: #05060a;
+}
+.gate-streaks-bg {
+  background-image:
+    /* base curtain glows */
+    radial-gradient(70rem 26rem at 50% 108%, rgba(29, 78, 216, 0.38), transparent 72%),
+    radial-gradient(40rem 15rem at 32% 108%, rgba(37, 99, 235, 0.26), transparent 72%),
+    radial-gradient(36rem 13rem at 74% 108%, rgba(29, 78, 216, 0.24), transparent 72%),
+    /* thin sharp beams with soft cyan/cobalt cores + wider soft glows */
+    radial-gradient(2px 75% at 8% 100%, rgba(56, 189, 248, 0.25) 0%, rgba(56, 189, 248, 0.55) 14%, transparent 75%),
+    radial-gradient(6px 48% at 14% 100%, rgba(37, 99, 235, 0.1) 0%, rgba(37, 99, 235, 0.34) 16%, transparent 75%),
+    radial-gradient(1.5px 68% at 22% 100%, rgba(37, 99, 235, 0.2) 0%, rgba(37, 99, 235, 0.5) 16%, transparent 75%),
+    radial-gradient(4px 60% at 31% 100%, rgba(29, 78, 216, 0.12) 0%, rgba(29, 78, 216, 0.4) 18%, transparent 75%),
+    radial-gradient(2.5px 78% at 41% 100%, rgba(56, 189, 248, 0.18) 0%, rgba(56, 189, 248, 0.42) 15%, transparent 75%),
+    radial-gradient(1.5px 52% at 48% 100%, rgba(56, 189, 248, 0.14) 0%, rgba(56, 189, 248, 0.34) 14%, transparent 75%),
+    radial-gradient(1.5px 62% at 57% 100%, rgba(37, 99, 235, 0.22) 0%, rgba(37, 99, 235, 0.55) 14%, transparent 75%),
+    radial-gradient(9px 56% at 66% 100%, rgba(29, 78, 216, 0.1) 0%, rgba(29, 78, 216, 0.36) 18%, transparent 75%),
+    radial-gradient(2px 72% at 76% 100%, rgba(56, 189, 248, 0.2) 0%, rgba(56, 189, 248, 0.48) 15%, transparent 75%),
+    radial-gradient(5px 44% at 84% 100%, rgba(37, 99, 235, 0.1) 0%, rgba(37, 99, 235, 0.3) 16%, transparent 75%),
+    radial-gradient(1.5px 58% at 91% 100%, rgba(37, 99, 235, 0.2) 0%, rgba(37, 99, 235, 0.5) 16%, transparent 75%);
+  background-repeat: no-repeat;
+}
+
+html.dark .sheet-curve {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.5),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Soft blue corner bleed inside hero cards (dark mode only). */
+html.dark .bleed-tr {
+  position: relative;
+}
+html.dark .bleed-tr::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    420px 280px at 100% 0%,
+    rgba(37, 99, 235, 0.22),
+    transparent 70%
+  );
+}
+html.dark .bleed-bl {
+  position: relative;
+}
+html.dark .bleed-bl::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    460px 300px at 0% 100%,
+    rgba(29, 78, 216, 0.18),
+    transparent 70%
+  );
+}
+
+body {
+  color: rgb(var(--fg));
+  font-family:
+    Inter,
+    var(--font-geist-sans),
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* Glossy blue-white: two royal glows over a base fading to white. */
+  background:
+    radial-gradient(70rem 45rem at 0% 0%, rgba(29, 78, 216, 0.08), transparent 60%),
+    radial-gradient(55rem 38rem at 100% 0%, rgba(96, 165, 250, 0.14), transparent 60%),
+    linear-gradient(180deg, #f5f8ff 0%, #ffffff 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+.font-mono-app {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* Visible keyboard focus on every control */
+.focus-ring:focus-visible {
+  outline: 2px solid #1D4ED8;
+  outline-offset: 2px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner {
+  animation: spin 0.7s linear infinite;
+}
+
+/* Pulsing green live orb */
+@keyframes orb-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+  }
+  50% {
+    box-shadow: 0 0 3px rgba(16, 185, 129, 0.4);
+  }
+}
+
+.live-orb {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #10b981;
+  animation:
+    orb-pulse 2s ease-in-out infinite,
+    orb-breathe 2s ease-in-out infinite;
+}
+
+@keyframes orb-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.82;
+  }
+}
+
+/* ---- Motion graphics (subtle; disabled under reduced motion) ---- */
+
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.ticker-track {
+  display: inline-flex;
+  width: max-content;
+  white-space: nowrap;
+  animation: ticker-scroll 35s linear infinite;
+}
+
+.ticker-wrap:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+@keyframes tick-shimmer {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+.tick-shimmer {
+  animation: tick-shimmer 2.5s ease-in-out infinite;
+}
+
+/* Glowing separator dot between ticker items */
+.ticker-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #1d4ed8;
+  box-shadow: 0 0 6px rgba(29, 78, 216, 0.55);
+}
+
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.reveal-in {
+  animation: reveal-in 250ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track,
+  .tick-shimmer,
+  .live-orb,
+  .reveal-in,
+  .spinner {
+    animation: none !important;
+  }
+}
+
+/* Floating curved main sheet — visible from desktop up. */
+@media (min-width: 1024px) {
+  .sheet-curve {
+    border-top-left-radius: 36px;
+    border: 1px solid #dce5f2;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.045);
+  }
+}
+
+/* Subtle glows for the safety ring */
+.ring-glow-safe {
+  filter: drop-shadow(0 0 14px rgba(5, 150, 105, 0.25));
+}
+.ring-glow-exposed {
+  filter: drop-shadow(0 0 14px rgba(220, 38, 38, 0.25));
+}
+.ring-glow-verify {
+  filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.25));
+}

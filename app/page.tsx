@@ -1,0 +1,2193 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { lookupAddress, type LookupResult } from "../lib/chain-query";
+import { assessRisk, type Verdict } from "../lib/quantum-risk";
+
+const HASH_RE = /^#(btc|eth|sol):(.+)$/i;
+
+type View = "dashboard" | "calendar" | "ask" | "help" | "docs";
+type Theme = "light" | "dark";
+
+/* ---------------- Inline icons (lucide-style, no deps) ---------------- */
+
+function Icon({
+  d,
+  className = "h-4 w-4",
+  strokeWidth = 2,
+}: {
+  d: React.ReactNode;
+  className?: string;
+  strokeWidth?: number;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {d}
+    </svg>
+  );
+}
+
+const icons = {
+  refresh: (
+    <>
+      <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
+      <path d="M3 3v5h5" />
+    </>
+  ),
+  arrowLeft: (
+    <>
+      <path d="M19 12H5" />
+      <path d="M11 18l-6-6 6-6" />
+    </>
+  ),
+  chat: (
+    <>
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      <path d="M12 8l.9 2.1L15 11l-2.1.9L12 14l-.9-2.1L9 11l2.1-.9z" />
+    </>
+  ),
+  chevronsLeft: (
+    <>
+      <path d="M11 17l-5-5 5-5" />
+      <path d="M16 17l-5-5 5-5" />
+      <path d="M21 17l-5-5 5-5" />
+    </>
+  ),
+  chevronsRight: (
+    <>
+      <path d="M13 7l5 5-5 5" />
+      <path d="M8 7l5 5-5 5" />
+      <path d="M3 7l5 5-5 5" />
+    </>
+  ),
+  dashboard: (
+    <>
+      <rect x="3" y="3" width="7" height="9" rx="1.5" />
+      <rect x="14" y="3" width="7" height="5" rx="1.5" />
+      <rect x="14" y="12" width="7" height="9" rx="1.5" />
+      <rect x="3" y="16" width="7" height="5" rx="1.5" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3" y="4" width="18" height="17" rx="2" />
+      <path d="M8 2v4M16 2v4M3 9h18" />
+    </>
+  ),
+  integrations: (
+    <>
+      <path d="M9 3v5M15 3v5" />
+      <rect x="5" y="8" width="14" height="8" rx="2" />
+      <path d="M12 16v5" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" />
+    </>
+  ),
+  chevron: <path d="M8 9l4 4 4-4" />,
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.5h.01" />
+    </>
+  ),
+  docs: (
+    <>
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+    </>
+  ),
+  calendarSm: (
+    <>
+      <rect x="3" y="4" width="18" height="17" rx="2" />
+      <path d="M3 9h18M8 2v4M16 2v4" />
+    </>
+  ),
+  spark: (
+    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+  ),
+  shield: (
+    <path d="M12 2l8 3.5v5c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11v-5L12 2z" />
+  ),
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </>
+  ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" />
+    </>
+  ),
+  moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
+  arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+};
+
+/* ---------------- Nav ---------------- */
+
+const MILESTONES = [
+  {
+    year: "2024",
+    status: "Finalized",
+    statusCls: "bg-safe/15 text-safe",
+    art: "standards",
+    title: "NIST PQC standards finalized",
+    body: "FIPS 203/204/205 (ML-KEM, ML-DSA, SLH-DSA) published as the post-quantum baseline.",
+    source: "https://csrc.nist.gov/projects/post-quantum-cryptography",
+  },
+  {
+    year: "2025–2026",
+    status: "In development",
+    statusCls: "bg-warn/15 text-warn",
+    art: "roadmap",
+    title: "Migration roadmaps & CSWP 29",
+    body: "NIST and industry shift from standard-writing to concrete migration planning timelines.",
+    source: "https://csrc.nist.gov/news",
+  },
+  {
+    year: "2027",
+    status: "Projected",
+    statusCls: "bg-royal/15 text-royal",
+    art: "window",
+    title: "Major chain PQC migration window",
+    body: "The widely cited CRQC timeline — addresses with exposed public keys should migrate before this.",
+    source: "https://thequantuminsider.com",
+  },
+  {
+    year: "Next",
+    status: "Emerging",
+    statusCls: "bg-royal/15 text-royal",
+    art: "fhe",
+    title: "FHE / PQC-native chains",
+    body: "New networks like Fhenix build confidential compute and PQC-native stacks from day one.",
+    source: "https://docs.fhenix.io",
+  },
+];
+
+type NewsItem = { title: string; link: string; pubDate: string; source: string };
+
+const VERDICT_DOCS = [
+  {
+    dot: "#DC2626",
+    name: "At Risk",
+    body: "Public key is already exposed on-chain — Taproot, P2PK, Solana addresses, or any address that has already sent a transaction.",
+  },
+  {
+    dot: "#059669",
+    name: "Safe for now",
+    body: "Public key has not been revealed on-chain yet — unspent Bitcoin P2PKH/P2WPKH/P2SH/P2WSH, or an Ethereum EOA that has never sent a transaction. Keep watching before you spend.",
+  },
+  {
+    dot: "#7A7F8A",
+    name: "No private key",
+    body: "The address is a smart contract or PDA — quantum key recovery does not apply.",
+  },
+  {
+    dot: "#F59E0B",
+    name: "Couldn't verify",
+    body: "The lookup could not confirm exposure. Never treated as safe; verify manually or try again.",
+  },
+];
+
+const CHAIN_DOCS = [
+  {
+    chain: "BTC",
+    note: "Taproot and P2PK expose the key from first use; unspent P2PKH/P2WPKH stay hidden behind a hash.",
+  },
+  {
+    chain: "ETH",
+    note: "EOAs are exposed after their first send; EIP-7702 delegated EOAs are treated as accounts.",
+  },
+  {
+    chain: "SOL",
+    note: "Every Solana address is an Ed25519 public key, so always exposed.",
+  },
+];
+
+const TICKER_ITEMS = [
+  "NIST ML-DSA finalized",
+  "27.1% of BTC supply exposed on-chain",
+  "Taproot public keys always visible",
+  "2027 migration window",
+  "Solana addresses are Ed25519 public keys",
+  "EIP-7702 delegated EOAs still exposed",
+];
+
+const CHIPS = [
+  "What is post-quantum cryptography?",
+  "Why is a Taproot address exposed?",
+  "What is the 2027 migration window?",
+  "How does Salvus check my wallet?",
+];
+
+const NAV: { id: View; label: string; icon: React.ReactNode }[] = [
+  { id: "dashboard", label: "Dashboard", icon: icons.dashboard },
+  { id: "calendar", label: "Quantum Calendar", icon: icons.calendar },
+  { id: "ask", label: "Ask Salvus", icon: icons.chat },
+];
+
+/* ---------------- Verdict config ---------------- */
+
+type RingCfg = { pct: number; color: string; label: string; glow: string };
+
+const RING_CFG: Record<Verdict | "none", RingCfg> = {
+  none: { pct: 38, color: "#0EA5E9", label: "STANDBY", glow: "" },
+  safe_for_now: { pct: 96, color: "#059669", label: "SAFE FOR NOW", glow: "ring-glow-safe" },
+  exposed: { pct: 25, color: "#DC2626", label: "AT RISK", glow: "ring-glow-exposed" },
+  no_private_key: { pct: 60, color: "#7A7F8A", label: "NO PRIVATE KEY", glow: "" },
+  unknown: { pct: 55, color: "#F59E0B", label: "VERIFY", glow: "ring-glow-verify" },
+};
+
+
+function insightsFor(res: LookupResult, verdict: Verdict): {
+  headline: string;
+  text: string;
+  action: string;
+} {
+  const chain = res.chain.toUpperCase();
+  const taproot =
+    res.chain === "btc" && res.address.toLowerCase().startsWith("bc1p");
+  switch (verdict) {
+    case "exposed":
+      if (res.chain === "sol") {
+        return {
+          headline: "At Risk",
+          text: "Solana wallet addresses are Ed25519 public keys themselves, so every Solana address is inherently exposed.",
+          action: "Move funds to a fresh address that has never revealed a public key.",
+        };
+      }
+      if (taproot) {
+        return {
+          headline: "At Risk",
+          text: "Taproot addresses put the public key directly in the output script, so this address is already exposed.",
+          action: "Migrate funds to a fresh P2WPKH or P2PKH address that has not revealed its key.",
+        };
+      }
+      return {
+        headline: "At Risk",
+        text:
+          res.chain === "eth"
+            ? "This Ethereum address has sent transactions, so its public key is already on-chain and exposed to future quantum attacks. Migrate funds to a fresh address that has never sent a transaction."
+            : "This Bitcoin address has spent outputs, so its public key is already on-chain and exposed to future quantum attacks. Migrate funds to a fresh address that has never sent a transaction.",
+        action: "Migrate funds to a fresh address before the CRQC window.",
+      };
+    case "safe_for_now":
+      return {
+        headline: "Safe for now",
+        text:
+          res.chain === "btc"
+            ? "This Bitcoin address has not spent any outputs yet, so its public key has never appeared on-chain. It is safe for now — keep watching before you spend."
+            : `This ${chain} address has never revealed its public key on-chain, so it is not currently exposed. Keep watching.`,
+        action: "No action needed yet — keep watching before you spend.",
+      };
+    case "no_private_key":
+      return {
+        headline: "No private key",
+        text: "This is a contract or PDA and has no private key, so quantum key-recovery does not apply.",
+        action: "No action needed — migration is the contract's concern.",
+      };
+    default:
+      return {
+        headline: "Couldn't verify",
+        text: "The lookup could not verify this address. Check the format or try again.",
+        action: "Retry the check in a moment.",
+      };
+  }
+}
+
+function InfoHint({ label, text }: { label: string; text: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    function onClick(e: MouseEvent) {
+      if (
+        ref.current &&
+        e.target instanceof Node &&
+        !ref.current.contains(e.target)
+      ) {
+        setOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("click", onClick);
+    };
+  }, [open]);
+
+  return (
+    <span ref={ref} className="relative inline-flex">
+      <button
+        type="button"
+        aria-label={`About ${label}`}
+        aria-expanded={open}
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => setOpen(false)}
+        onFocus={() => setOpen(true)}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((o) => !o);
+        }}
+        className="focus-ring rounded-full text-[#94A3B8] transition-colors hover:text-[#64748B]"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          className="h-3.5 w-3.5"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8h.01M12 11.5v4.5" />
+        </svg>
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          className="absolute left-1/2 top-full z-50 mt-2 w-max max-w-[280px] -translate-x-1/2 rounded-xl border border-[#E2E8F0] bg-white p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-[#334155] shadow-[0_4px_16px_rgba(15,23,42,0.1)] dark:border-[#232730] dark:bg-[#171A21] dark:text-[#CBD5E1]"
+        >
+          {text}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduced(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return reduced;
+}
+
+/* ---------------- Coin marks (inline SVG, no deps) ---------------- */
+
+function CoinMark({ chain, size = 16 }: { chain: string; size?: number }) {
+  const c = chain.toLowerCase();
+  if (c === "btc") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className="shrink-0"
+      >
+        <circle cx="12" cy="12" r="12" fill="#F7931A" />
+        <text
+          x="12"
+          y="16.8"
+          textAnchor="middle"
+          fontSize="14"
+          fontWeight="700"
+          fill="#fff"
+          fontFamily="inherit"
+        >
+          ₿
+        </text>
+      </svg>
+    );
+  }
+  if (c === "eth") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className="shrink-0"
+      >
+        <path d="M12 2L5.6 12.2 12 16l6.4-3.8L12 2z" fill="#627EEA" />
+        <path d="M12 22l6.4-8.4L12 17.4 5.6 13.6 12 22z" fill="#627EEA" opacity="0.65" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <circle cx="12" cy="12" r="12" fill="#111827" />
+      <path d="M7 9.2l2.2-2h8l-2.2 2H7z" fill="#14F195" />
+      <path d="M7 13.2l2.2-2h8l-2.2 2H7z" fill="#14F195" opacity="0.8" />
+      <path d="M7 17.2l2.2-2h8l-2.2 2H7z" fill="#14F195" opacity="0.6" />
+    </svg>
+  );
+}
+
+/* ---------------- Calendar / news thumbnails ---------------- */
+
+function MilestoneArt({ kind }: { kind: string }) {
+  return (
+    <svg
+      width="96"
+      height="72"
+      viewBox="0 0 96 72"
+      aria-hidden="true"
+      className="shrink-0 rounded-xl border border-edge"
+    >
+      <defs>
+        <linearGradient id="mv-bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#1D4ED8" />
+          <stop offset="100%" stopColor="#3B82F6" />
+        </linearGradient>
+      </defs>
+      <rect width="96" height="72" fill="url(#mv-bg)" />
+      {kind === "standards" && (
+        <>
+          <path
+            d="M48 18l11 5v7.5c0 7-4.7 13-11 15-6.3-2-11-8-11-15V23l11-5z"
+            fill="#fff"
+            opacity="0.92"
+          />
+          <path
+            d="M10 58c6-4.5 10-4.5 16 0s10 4.5 16 0 10-4.5 16 0 10 4.5 16 0"
+            stroke="#fff"
+            strokeOpacity="0.55"
+            strokeWidth="2"
+            fill="none"
+          />
+        </>
+      )}
+      {kind === "roadmap" && (
+        <>
+          <circle cx="30" cy="28" r="5" fill="#fff" opacity="0.92" />
+          <circle cx="64" cy="20" r="4" fill="#fff" opacity="0.7" />
+          <circle cx="58" cy="48" r="5" fill="#fff" opacity="0.82" />
+          <path
+            d="M34.5 30L60 21.5M34 31.5l20 14"
+            stroke="#fff"
+            strokeOpacity="0.6"
+            strokeWidth="2"
+          />
+        </>
+      )}
+      {kind === "window" && (
+        <>
+          <circle
+            cx="48"
+            cy="36"
+            r="16"
+            fill="none"
+            stroke="#fff"
+            strokeOpacity="0.85"
+            strokeWidth="3"
+            strokeDasharray="4 4"
+          />
+          <path
+            d="M48 27v9l6.5 4.5"
+            stroke="#fff"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            fill="none"
+          />
+        </>
+      )}
+      {kind === "fhe" && (
+        <>
+          <path
+            d="M48 16l17 9.5v19L48 54l-17-9.5v-19L48 16z"
+            fill="none"
+            stroke="#fff"
+            strokeOpacity="0.85"
+            strokeWidth="2"
+          />
+          <path
+            d="M31 25.5L48 35l17-9.5M48 35v19"
+            stroke="#fff"
+            strokeOpacity="0.6"
+            strokeWidth="2"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+
+function Eyebrow({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-royal dark:text-[#A1A1AA]">
+      {children}
+    </p>
+  );
+}
+
+/* ---------------- Small blocks ---------------- */
+
+function DeltaPill({ up, text }: { up: boolean; text: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-pill px-2.5 py-1 text-[11px] text-faint">
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${up ? "bg-safe" : "bg-danger"}`}
+        aria-hidden="true"
+      />
+      {text}
+    </span>
+  );
+}
+
+function Card({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`rounded-2xl border border-[#E2E8F0] bg-card shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-white/[0.09] dark:bg-white/[0.04] dark:backdrop-blur-[16px] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_16px_rgba(0,0,0,0.4)] ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function PillButton({
+  children,
+  onClick,
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="focus-ring inline-flex items-center gap-1.5 rounded-full border-[#E2E8F0] bg-white px-3 py-1.5 text-sm font-light text-[#475569] dark:border-[#232730] dark:bg-[#171A21] dark:text-[#94A3B8] transition-colors hover:border-edge hover:text-fg"
+    >
+      {children}
+    </button>
+  );
+}
+
+/* Sidebar label that clips + fades so text never pops during the width transition. */
+function SideLabel({
+  collapsed,
+  className = "",
+  children,
+}: {
+  collapsed: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      className={
+        "overflow-hidden whitespace-nowrap transition-opacity duration-200 " +
+        (collapsed ? "w-0 opacity-0" : "w-auto opacity-100 delay-150") +
+        (className ? " " + className : "")
+      }
+    >
+      {children}
+    </span>
+  );
+}
+
+/* ---------------- Tick ring (48 radial bars) ---------------- */
+
+function TickRing({ verdict, theme }: { verdict: Verdict | null; theme: Theme }) {
+  const cfg = RING_CFG[verdict ?? "none"];
+  const TICKS = 48;
+  const reduced = usePrefersReducedMotion();
+  // Sweep the active ticks 0 → target with ease-out, and count the number.
+  const [animPct, setAnimPct] = useState(0);
+  const animFrom = useRef(0);
+  useEffect(() => {
+    if (reduced) {
+      animFrom.current = cfg.pct;
+      setAnimPct(cfg.pct);
+      return;
+    }
+    const from = animFrom.current;
+    const start = performance.now();
+    const dur = 800;
+    let raf = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setAnimPct(from + (cfg.pct - from) * eased);
+      if (t < 1) {
+        raf = requestAnimationFrame(step);
+      } else {
+        animFrom.current = cfg.pct;
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [cfg.pct, reduced]);
+  const lit = Math.round((TICKS * animPct) / 100);
+  // Subtle live glow on active ticks: soft in light, stronger in dark.
+  const dark = theme === "dark";
+  // Dark: glowing sky→cobalt gradient ticks; verdicts keep semantic hues.
+  const accent =
+    verdict === "safe_for_now" ? "#10B981" : verdict === "exposed" ? "#EF4444" : null;
+  const glow = dark
+    ? accent
+      ? `drop-shadow(0 0 8px ${accent}8C)`
+      : "drop-shadow(0 0 8px rgba(56,189,248,0.55))"
+    : `drop-shadow(0 0 4px ${cfg.color}40)`;
+  const activeFill = dark ? accent ?? "url(#tick-grad)" : cfg.color;
+  return (
+    <div className={`relative mx-auto h-44 w-44 ${cfg.glow}`}>
+      <svg viewBox="0 0 176 176" className="h-full w-full">
+        {dark && (
+          <defs>
+            <linearGradient id="tick-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#38BDF8" />
+              <stop offset="100%" stopColor="#1D4ED8" />
+            </linearGradient>
+          </defs>
+        )}
+        {Array.from({ length: TICKS }).map((_, i) => (
+          <rect
+            key={i}
+            x="86.75"
+            y="6"
+            width="2.5"
+            height="15"
+            rx="1.25"
+            // Open arc: 250° sweep with the gap centered at the bottom.
+            transform={`rotate(${235 + (i * 250) / (TICKS - 1)} 88 88)`}
+            fill={i < lit ? activeFill : dark ? "rgba(255,255,255,0.10)" : "#DCE5F2"}
+            style={i < lit ? { filter: glow } : undefined}
+            className={`transition-all duration-500 ${i < lit ? "tick-shimmer" : ""}`}
+          />
+        ))}
+      </svg>
+      <div className="absolute inset-0 flex -translate-y-[5px] flex-col items-center justify-center gap-1 text-center">
+        <Icon d={icons.shield} className="mb-1 h-5 w-5 text-fg" />
+        <p className="text-sm font-semibold tracking-wide" style={{ color: cfg.color }}>
+          {cfg.label}
+        </p>
+        <p className="text-[11px] text-faint tabular-nums">
+          {Math.round(animPct)}%
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Trend chart ---------------- */
+
+function TrendChart({ theme = "light" }: { theme?: Theme }) {
+  // Exposure trajectory 2024 → 2027 (illustrative decline toward migration)
+  const W = 640;
+  const H = 200;
+  const pts: [number, number][] = [
+    [0, 120], [90, 112], [180, 118], [270, 100], [360, 92],
+    [450, 78], [540, 60], [632, 46],
+  ];
+  // Smooth cubic-bezier path (Catmull-Rom → Bézier conversion).
+  let path = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    path += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p2[0]},${p2[1]}`;
+  }
+  const area = `${path} L${W},${H} L0,${H} Z`;
+  const last = pts[pts.length - 1];
+  const gridY = [30, 70, 110, 150, 190];
+  return (
+    <div className="relative mt-5">
+      <svg viewBox={`0 0 ${W} ${H + 8}`} className="h-48 w-full sm:h-56">
+        <defs>
+          <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={theme === "dark" ? "#2563EB" : "#1D4ED8"} stopOpacity={theme === "dark" ? 0.28 : 0.14} />
+            <stop offset="100%" stopColor={theme === "dark" ? "#2563EB" : "#1D4ED8"} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {gridY.map((y) => (
+          <line key={y} x1="0" x2={W} y1={y} y2={y} stroke="rgb(var(--edge))" strokeWidth="1" />
+        ))}
+        {/* 2027 migration window */}
+        <line
+          x1={last[0]}
+          x2={last[0]}
+          y1="0"
+          y2={H}
+          stroke="#1D4ED8"
+          strokeOpacity="0.35"
+          strokeWidth="1"
+          strokeDasharray="4 4"
+        />
+        <path d={area} fill="url(#areaFill)" />
+        <path
+ d={path}
+ fill="none"
+ stroke={theme === "dark" ? "#93C5FD" : "rgb(var(--fg))"}
+ strokeWidth="2"
+ strokeLinecap="round"
+ style={theme === "dark" ? { filter: "drop-shadow(0 0 6px rgba(147,197,253,0.45))" } : undefined}
+/>
+        {/* static endpoint halo */}
+        <circle cx={last[0]} cy={last[1]} r="9" fill="#1D4ED8" opacity="0.15" />
+        <circle cx={last[0]} cy={last[1]} r="4" fill="#1D4ED8" stroke="rgb(var(--card))" strokeWidth="2" />
+      </svg>
+      {/* floating tooltip */}
+      <div className="absolute right-6 top-4 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 shadow-[0_2px_8px_rgba(15,23,42,0.08)] dark:border-[#232730] dark:bg-[#171A21]">
+        <p className="text-[11px] text-faint">2027</p>
+        <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold">
+          <span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden="true" />
+          PQC migration window
+        </p>
+      </div>
+      {/* x-axis */}
+      <div className="relative mt-2 h-8">
+        <div className="flex justify-between text-[11px] text-faint">
+          <span>2024</span>
+          <span>2025</span>
+          <span>2026</span>
+          <span className="invisible">2027</span>
+        </div>
+        <span className="absolute -top-1 right-0 rounded-full bg-fg px-3 py-1 text-[11px] font-semibold text-night shadow">
+          2027
+        </span>
+      </div>
+    </div>
+  );
+}
+
+
+/* ---------------- Main page ---------------- */
+
+export default function Home() {
+  const [view, setView] = useState<View>("dashboard");
+  const [address, setAddress] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<LookupResult | null>(null);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
+  const [addrCount, setAddrCount] = useState(1340);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [spinning, setSpinning] = useState(false);
+  const [theme, setTheme] = useState<Theme>("light");
+  // Landing gate: null = undetermined (first paint), false = show gate.
+  const [gatePassed, setGatePassed] = useState<boolean | null>(null);
+  const [gateTermsOpen, setGateTermsOpen] = useState(false);
+  const [news, setNews] = useState<NewsItem[]>([]);
+  const [newsError, setNewsError] = useState(false);
+  const [messages, setMessages] = useState<
+    { role: "user" | "salvus"; text: string }[]
+  >([]);
+  const [question, setQuestion] = useState("");
+  const [sending, setSending] = useState(false);
+  const [aiLive, setAiLive] = useState<boolean | null>(null);
+  const chatAbort = useRef<AbortController | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  async function sendQuestion(q: string) {
+    const text = q.trim();
+    if (!text || sending) return;
+    chatAbort.current?.abort();
+    const ctrl = new AbortController();
+    chatAbort.current = ctrl;
+    setQuestion("");
+    setMessages((m) => [...m, { role: "user", text }]);
+    setSending(true);
+    try {
+      const res = await fetch("/api/ask-salvus", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: text }),
+        signal: ctrl.signal,
+      });
+      const data = await res.json();
+      setAiLive(Boolean(data.live));
+      setMessages((m) => [
+        ...m,
+        { role: "salvus", text: data.answer ?? "Sorry, I couldn't answer that." },
+      ]);
+    } catch {
+      if (ctrl.signal.aborted) return; // refreshed mid-flight: drop silently
+      setMessages((m) => [
+        ...m,
+        { role: "salvus", text: "Connection problem — please try again." },
+      ]);
+    } finally {
+      if (chatAbort.current === ctrl) chatAbort.current = null;
+      setSending(false);
+    }
+  }
+
+  // Live news for the Quantum Calendar tab.
+  async function loadNews() {
+    setNewsError(false);
+    try {
+      const res = await fetch("/api/quantum-news");
+      const data = await res.json();
+      setNews(Array.isArray(data) ? data : []);
+    } catch {
+      setNewsError(true);
+    }
+  }
+  useEffect(() => {
+    if (view === "calendar") loadNews();
+  }, [view]);
+
+  // Time-aware greeting, computed on mount (client only).
+  const [greeting, setGreeting] = useState("Good day");
+  useEffect(() => {
+    const hour = new Date().getHours();
+    setGreeting(
+      hour >= 5 && hour <= 11
+        ? "Good morning"
+        : hour >= 12 && hour <= 16
+          ? "Good afternoon"
+          : hour >= 17 && hour <= 21
+            ? "Good evening"
+            : "Welcome back",
+    );
+  }, []);
+
+  // Landing gate: pass once per session, or immediately for deep links.
+  useEffect(() => {
+    const passed =
+      window.sessionStorage.getItem("salvus-gate-passed") === "1" ||
+      HASH_RE.test(window.location.hash);
+    if (passed) {
+      window.sessionStorage.setItem("salvus-gate-passed", "1");
+    }
+    setGatePassed(passed);
+  }, []);
+
+  function passGate(view?: View) {
+    window.sessionStorage.setItem("salvus-gate-passed", "1");
+    if (view) setView(view);
+    setGatePassed(true);
+  }
+
+  // Theme preference, persisted. Light is the default.
+  useEffect(() => {
+    if (window.localStorage.getItem("salvus-theme") === "dark") setTheme("dark");
+  }, []);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    window.localStorage.setItem("salvus-theme", theme);
+  }, [theme]);
+
+  // Addresses-checked counter, persisted (baseline 1,340).
+  useEffect(() => {
+    const stored = Number(window.localStorage.getItem("salvus-addresses-checked"));
+    if (Number.isFinite(stored) && stored > 0) {
+      setAddrCount(stored);
+    } else {
+      window.localStorage.setItem("salvus-addresses-checked", "1340");
+    }
+  }, []);
+
+  // Sidebar collapse state, persisted.
+  useEffect(() => {
+    if (window.localStorage.getItem("salvus-sidebar-collapsed") === "1") {
+      setCollapsed(true);
+    }
+  }, []);
+  useEffect(() => {
+    window.localStorage.setItem("salvus-sidebar-collapsed", collapsed ? "1" : "0");
+  }, [collapsed]);
+
+  async function runCheck(value: string) {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setError("Please enter a wallet address.");
+      return;
+    }
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await lookupAddress(trimmed);
+      if (res.chain === "unknown") {
+        setError("Please enter a valid BTC, ETH, or SOL address.");
+      } else {
+        setResult(res);
+        setVerdict(assessRisk(res.chain, res.address, res.hasSpent, res.isContract));
+        setCheckedAt(new Date());
+        setAddrCount((c) => {
+          const next = c + 1;
+          window.localStorage.setItem("salvus-addresses-checked", String(next));
+          return next;
+        });
+        window.history.replaceState(null, "", `#${res.chain}:${res.address}`);
+        setModalOpen(false);
+      }
+    } catch {
+      setError("Lookup failed. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function openQuickCheck() {
+    setView("dashboard");
+    setModalOpen(true);
+    setTimeout(() => inputRef.current?.focus(), 50);
+  }
+
+  function copyAddress(a: string) {
+    navigator.clipboard.writeText(a).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  }
+
+  // "Refresh Salvus": reset the per-address scanned result only.
+  // Global reference stats (Addresses Checked, chart, Active checks) stay.
+  // Exit: clear the session gate flag, reset state, return to the landing gate.
+  function exitToGate() {
+    window.sessionStorage.removeItem("salvus-gate-passed");
+    resetSalvus();
+    setGatePassed(false);
+  }
+
+  function resetSalvus() {
+    setResult(null);
+    setVerdict(null);
+    setCheckedAt(null);
+    setAddress("");
+    setModalOpen(false);
+    setDetailsOpen(false);
+    // Clear the Ask Salvus chat and drop any in-flight request.
+    chatAbort.current?.abort();
+    chatAbort.current = null;
+    setMessages([]);
+    setQuestion("");
+    setSending(false);
+    window.history.replaceState(null, "", window.location.pathname);
+    setSpinning(true);
+    setTimeout(() => setSpinning(false), 400);
+  }
+
+  // Deep-link: auto-run a check from the URL hash on mount and on hashchange.
+  const bootstrapped = useRef(false);
+  useEffect(() => {
+    function runFromHash() {
+      const match = window.location.hash.match(HASH_RE);
+      if (match) {
+        setAddress(match[2]);
+        runCheck(match[2]);
+      }
+    }
+    if (!bootstrapped.current) {
+      bootstrapped.current = true;
+      runFromHash();
+    }
+    window.addEventListener("hashchange", runFromHash);
+    return () => window.removeEventListener("hashchange", runFromHash);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setModalOpen(false);
+        setDetailsOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const score =
+    verdict === "exposed"
+      ? "100%"
+      : verdict === "safe_for_now"
+        ? "0%"
+        : verdict === "no_private_key"
+          ? "N/A"
+          : "—";
+  const statusDot =
+    verdict === "exposed"
+      ? { cls: "bg-danger", text: "Latest address: exposed" }
+      : verdict === "safe_for_now"
+        ? { cls: "bg-safe", text: "Latest address: protected" }
+        : verdict === "no_private_key"
+          ? { cls: "bg-faint", text: "Latest address: contract / no key" }
+          : verdict === "unknown"
+            ? { cls: "bg-warn", text: "Latest address: unverified" }
+            : { cls: "bg-faint", text: "No address checked yet" };
+  const statusPill =
+    verdict === "exposed"
+      ? { label: "At Risk", cls: "bg-danger/15 text-danger" }
+      : verdict === "safe_for_now"
+        ? { label: "Safe for now", cls: "bg-safe/15 text-safe" }
+        : verdict === "unknown"
+          ? { label: "Couldn't verify", cls: "bg-warn/15 text-warn" }
+          : verdict === "no_private_key"
+            ? { label: "No private key", cls: "bg-pill text-faint" }
+            : null;
+
+  // First paint: render nothing to avoid a gate/dashboard flash.
+  if (gatePassed === null) return null;
+
+  if (!gatePassed) {
+    return (
+      <div className="gate-streaks relative flex min-h-screen flex-col overflow-hidden px-6 py-8 sm:px-10">
+        {/* Signature visual: vertical cobalt light streaks rising from the bottom */}
+        <div
+          aria-hidden="true"
+          className="gate-streaks-bg pointer-events-none absolute inset-0"
+        />
+        <div className="relative mx-auto flex w-full max-w-[640px] flex-1 flex-col items-center justify-center text-center">
+          <h1 className="text-6xl font-bold uppercase tracking-tight text-white sm:text-7xl">
+            Salvus
+          </h1>
+          <p className="mt-3 text-2xl font-medium tracking-tight text-white/90">
+            Know your quantum exposure.
+          </p>
+          <p className="mt-3 text-sm text-white/55">
+            Check whether your BTC, ETH, or SOL public key is already on-chain.
+          </p>
+          <button
+            type="button"
+            onClick={() => passGate()}
+            className="focus-ring mt-8 inline-flex items-center justify-center rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-[#05060A] shadow-sm transition hover:scale-[1.03] hover:brightness-110"
+          >
+            Dive in →
+          </button>
+        </div>
+        <div className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <p className="text-xs text-white/40">AI inference via Gemini</p>
+          <div className="flex items-center gap-2 text-xs text-white/55">
+            <button
+              type="button"
+              onClick={() => passGate("docs")}
+              className="focus-ring hover:text-white"
+            >
+              Read our docs
+            </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => setGateTermsOpen(true)}
+              className="focus-ring hover:text-white"
+            >
+              Terms &amp; privacy
+            </button>
+          </div>
+        </div>
+
+        {gateTermsOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+            onClick={() => setGateTermsOpen(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Terms and privacy"
+              className="w-full max-w-md rounded-2xl border border-edge bg-card p-5 text-left shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <p className="text-sm font-medium">Terms &amp; Privacy</p>
+              <p className="mt-3 text-sm leading-relaxed text-faint">
+                Salvus requires no account and no wallet connection. No private
+                keys or personal data are collected. Checks query public chain
+                APIs using only the address you enter. Not financial or security
+                advice.
+              </p>
+              <button
+                type="button"
+                onClick={() => setGateTermsOpen(false)}
+                className="focus-ring mt-5 w-full rounded-xl border border-edge bg-pill px-3 py-2 text-xs font-medium transition hover:bg-active"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen text-fg">
+      {/* ---------- Sidebar ---------- */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-20 hidden flex-col border-r border-edge bg-panel py-5 shadow-[4px_0_24px_rgba(15,23,42,0.05)] transition-[width] duration-200 ease-in-out dark:border-r-white/10 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:shadow-[4px_0_24px_rgba(0,0,0,0.4)] overflow-hidden lg:flex ${
+          collapsed ? "w-16 items-center px-2" : "w-60 px-4"
+        }`}
+      >
+        <div
+          className={`mb-5 flex items-center ${collapsed ? "flex-col gap-3" : "justify-between px-2"}`}
+        >
+          {!collapsed && (
+            <span className="text-[20px] font-bold uppercase tracking-[-0.02em] text-fg">
+              Salvus
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="focus-ring rounded-lg p-1.5 text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-fg dark:text-[#94A3B8] dark:hover:bg-[#1C1F26]"
+          >
+            <Icon
+              d={collapsed ? icons.chevronsRight : icons.chevronsLeft}
+              className="h-5 w-5"
+              strokeWidth={1.8}
+            />
+          </button>
+        </div>
+
+        <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
+          <SideLabel collapsed={collapsed}>Platform</SideLabel>
+        </p>
+        <nav className="flex w-full flex-col gap-1.5">
+          {NAV.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setView(item.id)}
+              title={item.label}
+              aria-label={item.label}
+              className={`focus-ring relative flex items-center rounded-xl text-[15px] tracking-tight transition-colors ${
+                collapsed ? "justify-center px-0 py-3" : "gap-3 px-3 py-3"
+              } ${
+                view === item.id
+                  ? "border border-[#E2E8F0] bg-white font-semibold text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-[#232730] dark:bg-[#171A21]"
+                  : "font-medium text-[#334155] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1A1D24]"
+              }`}
+            >
+              {view === item.id && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-1/2 h-[18px] w-[3px] -translate-y-1/2 rounded-full bg-royal"
+                />
+              )}
+              <Icon
+                d={item.icon}
+                className={`h-[18px] w-[18px] shrink-0 ${
+                  view === item.id ? "text-royal" : "text-[#475569] dark:text-[#94A3B8]"
+                }`}
+              />
+              <SideLabel collapsed={collapsed}>{item.label}</SideLabel>
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={resetSalvus}
+            title="Refresh Salvus"
+            aria-label="Refresh Salvus"
+            className={`focus-ring flex items-center rounded-xl text-[15px] font-medium tracking-tight text-[#334155] dark:text-[#94A3B8] transition-colors hover:bg-[#F1F5F9] dark:hover:bg-[#1A1D24] hover:text-fg ${
+              collapsed ? "justify-center px-0 py-3" : "gap-3 px-3 py-3"
+            }`}
+          >
+            <Icon
+              d={icons.refresh}
+              className={`h-[18px] w-[18px] shrink-0 text-[#475569] dark:text-[#94A3B8] ${spinning ? "animate-spin" : ""}`}
+            />
+            <SideLabel collapsed={collapsed}>Refresh Salvus</SideLabel>
+          </button>
+        </nav>
+
+        <div className="mt-auto flex w-full flex-col items-center">
+          <div className="mb-1 flex w-full flex-col gap-1 border-t border-[#E5EAF2] pt-3 dark:border-[#232730]">
+            {(["Help Center", "Documentation"] as const).map((label, i) => (
+              <button
+                key={label}
+                type="button"
+                title={label}
+                aria-label={label}
+                onClick={() => setView(i === 0 ? "help" : "docs")}
+                className={`focus-ring flex items-center rounded-lg py-1.5 text-left text-[13px] hover:bg-active/50 hover:text-fg ${
+                  (i === 0 && view === "help") || (i === 1 && view === "docs")
+                    ? "font-medium text-fg"
+                    : "text-[#475569] dark:text-[#94A3B8]"
+                } ${collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"}`}
+              >
+                <Icon d={i === 0 ? icons.help : icons.docs} className="h-4 w-4 shrink-0" />
+                <SideLabel collapsed={collapsed}>{label}</SideLabel>
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              aria-pressed={theme === "dark"}
+              className={`focus-ring flex items-center rounded-lg py-1.5 text-left text-[13px] text-[#475569] dark:text-[#94A3B8] hover:bg-active/50 hover:text-fg ${
+                collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
+              }`}
+            >
+              <Icon
+                d={theme === "dark" ? icons.moon : icons.sun}
+                className="h-4 w-4 shrink-0"
+              />
+              <span
+                className={
+                  "flex items-center gap-2.5 overflow-hidden transition-opacity duration-200 " +
+                  (collapsed ? "w-0 opacity-0" : "flex-1 opacity-100 delay-150")
+                }
+              >
+                <span className="flex-1 whitespace-nowrap">
+                  {theme === "dark" ? "Dark mode" : "Light mode"}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                    theme === "dark" ? "bg-royal" : "bg-[#E2E8F0]"
+                  }`}
+                >
+                  <span
+                    className={`absolute h-3 w-3 rounded-full bg-white transition-transform ${
+                      theme === "dark" ? "translate-x-3.5" : "translate-x-0.5"
+                    }`}
+                  />
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={exitToGate}
+              title="Exit to landing"
+              aria-label="Exit to landing"
+              className={`focus-ring flex items-center rounded-lg py-1.5 text-left text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg dark:text-[#94A3B8] ${
+                collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
+              }`}
+            >
+              <Icon d={icons.arrowLeft} className="h-4 w-4 shrink-0" />
+              <SideLabel collapsed={collapsed}>Exit</SideLabel>
+            </button>
+          </div>
+
+          <a
+            href="https://x.com/4thsonxbt"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`focus-ring mt-3 flex w-full items-center rounded-lg border-t border-[#E5EAF2] py-1.5 pt-3 text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg dark:border-[#22252D] dark:text-[#94A3B8] ${
+              collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
+            }`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              className="h-4 w-4 shrink-0"
+              aria-hidden="true"
+            >
+              <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L1.6 2h6.4l4.4 5.9L18.9 2zm-1.1 18h1.7L7.1 3.9H5.3L17.8 20z" />
+            </svg>
+            <SideLabel collapsed={collapsed}>Support on X</SideLabel>
+          </a>
+        </div>
+      </aside>
+
+      {/* ---------- Main column ---------- */}
+      <div
+        className={`flex min-w-0 flex-1 flex-col transition-[margin] duration-200 ease-in-out ${
+          collapsed ? "lg:ml-16" : "lg:ml-60"
+        }`}
+      >
+        {/* Floating curved sheet: rounded top-left corner over the mist background. */}
+        <div className="sheet-curve flex min-h-0 flex-1 flex-col bg-card dark:bg-white/[0.025] dark:backdrop-blur-xl">
+        {/* Mobile header */}
+        <header className="flex items-center justify-between border-b border-edge px-4 py-3 lg:hidden">
+          <div className="flex items-center gap-2">
+            <svg viewBox="0 0 20 20" className="h-4 w-4">
+              <rect x="2" y="2" width="7" height="7" rx="1.5" fill="currentColor" />
+              <rect x="11" y="2" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.45" />
+              <rect x="2" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.45" />
+              <rect x="11" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.2" />
+            </svg>
+            <span className="text-sm font-semibold">Salvus</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openQuickCheck}
+              className="focus-ring rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-royal dark:bg-royal dark:hover:bg-[#3B82F6]"
+            >
+              + Quick Check
+            </button>
+          </div>
+        </header>
+        <div className="flex gap-1 overflow-x-auto border-b border-edge px-4 py-2 lg:hidden">
+          {NAV.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setView(item.id)}
+              className={`focus-ring shrink-0 rounded-full px-3 py-1.5 text-xs ${
+                view === item.id ? "bg-active font-medium text-royal" : "font-light text-faint"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {view === "dashboard" && (
+            <div className="mx-auto max-w-6xl">
+              {/* Top bar */}
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <Eyebrow>Salvus · Quantum Exposure</Eyebrow>
+                  <h1 className="mt-1 text-[32px] font-semibold tracking-[-0.025em] text-fg">
+                    {greeting}
+                  </h1>
+                  <p className="mt-0.5 text-[15px] font-light text-faint">
+                    Quantum exposure overview
+                  </p>
+                </div>
+                <div className="hidden items-center gap-3 md:flex">
+                  <PillButton>BTC · ETH · SOL</PillButton>
+                  <PillButton>
+                    <span className="live-orb" aria-hidden="true" />
+                    Live on-chain data
+                  </PillButton>
+                  <button
+                    type="button"
+                    onClick={openQuickCheck}
+                    className="focus-ring rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-royal dark:bg-royal dark:hover:bg-[#3B82F6]"
+                  >
+                    + Quick Check
+                  </button>
+                </div>
+              </div>
+
+              {/* Live ticker strip */}
+              <div
+                className="ticker-wrap mt-6 overflow-hidden border-y border-edge py-2"
+                aria-hidden="true"
+              >
+                <div className="ticker-track text-xs text-faint">
+                  {[0, 1].map((copy) => (
+                    <span key={copy} className="inline-flex items-center">
+                      {TICKER_ITEMS.map((item) => (
+                        <span key={item} className="inline-flex items-center">
+                          <span className="px-4">{item}</span>
+                          <span className="ticker-dot" aria-hidden="true" />
+                        </span>
+                      ))}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Row 1: metrics in one card, divided */}
+              <Card className="grid grid-cols-1 divide-y divide-edge sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                {[
+                  {
+                    label: "Exposure Score",
+                    value: score,
+                    custom: (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-pill px-2.5 py-1 text-[11px] text-faint">
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${statusDot.cls}`}
+                          aria-hidden="true"
+                        />
+                        {statusDot.text}
+                      </span>
+                    ),
+                    delta: true,
+                    deltaText: "",
+                    info: null,
+                  },
+                  {
+                    label: "Addresses Checked",
+                    value: addrCount.toLocaleString(),
+                    custom: null,
+                    delta: true,
+                    deltaText: "4.1% vs prior cycle",
+                    info: "Total wallet addresses scanned on Salvus.",
+                  },
+                  {
+                    label: "Quantum Readiness",
+                    value: "38.4%",
+                    custom: null,
+                    delta: verdict !== "exposed",
+                    deltaText: "1.3% vs prior cycle",
+                    info: "Reference measure of how prepared major ecosystems are for post-quantum migration.",
+                  },
+                ].map((m) => (
+                  <div key={m.label} className="px-5 py-5">
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-[#64748B] dark:text-[#94A3B8]">
+                      {m.label}
+                      {m.info && <InfoHint label={m.label} text={m.info} />}
+                    </p>
+                    <p className="mt-2 text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-fg">
+                      {m.value}
+                    </p>
+                    <div className="mt-3">
+                      {m.custom ?? <DeltaPill up={m.delta} text={m.deltaText} />}
+                    </div>
+                  </div>
+                ))}
+              </Card>
+
+              {/* Row 2: chart + ring column */}
+              <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <Card className="bleed-bl p-5 lg:col-span-2">
+                  <Eyebrow>Network Reference</Eyebrow>
+                  <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[34px] font-semibold leading-none tracking-[-0.03em]">
+                        27.1%
+                      </p>
+                      <p className="mt-1.5 text-xs text-faint">
+                        Global Bitcoin Public-Key Exposure (Reference)
+                      </p>
+                    </div>
+                    <DeltaPill up text="27.4% over last cycle" />
+                  </div>
+                  <TrendChart theme={theme} />
+                </Card>
+
+                <div className="flex flex-col gap-4">
+                  <Card className="bleed-tr p-5">
+                    <TickRing verdict={verdict} theme={theme} />
+                    <div className="mt-4 flex items-center justify-center gap-5 text-[11px] text-faint">
+                      <span
+                        className={`flex items-center gap-1.5 ${
+                          verdict === "safe_for_now"
+                            ? "font-medium text-safe"
+                            : verdict === "exposed"
+                              ? "opacity-45"
+                              : ""
+                        }`}
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-safe" /> Safe for now
+                      </span>
+                      <span
+                        className={`flex items-center gap-1.5 ${
+                          verdict === "exposed"
+                            ? "font-medium text-danger"
+                            : verdict === "safe_for_now"
+                              ? "opacity-45"
+                              : ""
+                        }`}
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-danger" /> Exposed
+                      </span>
+                    </div>
+                  </Card>
+                </div>
+              </div>
+
+              {/* Row 3: breakdown / latest check */}
+              <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <Card className="p-5">
+                  <Eyebrow>Chain Breakdown</Eyebrow>
+                  <p className="mt-1 text-xs text-faint">Global reference by chain</p>
+                  <div className="mt-5 space-y-4">
+                    {[
+                      { label: "BTC", pct: 27 },
+                      { label: "ETH", pct: 12 },
+                      { label: "SOL", pct: 100 },
+                    ].map((row) => (
+                      <div key={row.label}>
+                        <div className="mb-1.5 flex justify-between text-[11px]">
+                          <span className="inline-flex items-center gap-1.5 text-faint">
+                            <CoinMark chain={row.label} size={14} />
+                            {row.label}
+                          </span>
+                          <span className="font-medium">{row.pct}%</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-pill">
+                          <div
+                            className="h-full rounded-full bg-fg/60 transition-all"
+                            style={{ width: `${row.pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-4 flex items-center gap-4 border-t border-edge pt-3 text-[11px] text-faint">
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-fg/60" /> Exposed
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-pill ring-1 ring-inset ring-edge" />
+                      Protected
+                    </span>
+                  </div>
+                </Card>
+
+                <Card className="flex flex-col p-5">
+                  <p className="text-sm font-semibold text-fg">Latest Check</p>
+                  <div key={verdict ?? "none"} className="reveal-in mt-3 flex-1">
+                    {[
+                      {
+                        k: "Date",
+                        v: checkedAt ? checkedAt.toLocaleString() : "—",
+                      },
+                      {
+                        k: "Address",
+                        v: result ? result.address : "—",
+                        mono: true,
+                      },
+                      { k: "Chain", v: result ? result.chain.toUpperCase() : "—" },
+                    ].map((row) => (
+                      <div
+                        key={row.k}
+                        className="flex items-center justify-between gap-3 border-b border-edge/70 py-2.5 text-xs"
+                      >
+                        <span className="text-faint">{row.k}</span>
+                        {row.k === "Chain" && result ? (
+                          <span
+                            className="inline-flex items-center gap-1.5 font-medium"
+                            title={row.v}
+                          >
+                            <CoinMark chain={result.chain} size={14} />
+                            {row.v}
+                          </span>
+                        ) : (
+                          <span
+                            className={`truncate text-right font-medium ${row.mono ? "font-mono-app" : ""}`}
+                            title={row.v}
+                          >
+                            {row.v}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                    <div className="flex items-center justify-between py-2.5 text-xs">
+                      <span className="text-faint">Status</span>
+                      {statusPill ? (
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusPill.cls}`}
+                        >
+                          {statusPill.label}
+                        </span>
+                      ) : (
+                        <span className="text-faint">—</span>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={result ? () => setDetailsOpen(true) : undefined}
+                    disabled={!result}
+                    className="focus-ring mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border-[#E2E8F0] bg-white px-3 py-2 text-xs font-medium text-fg transition hover:border-royal hover:text-royal disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#E2E8F0] disabled:hover:text-fg dark:border-[#232730] dark:bg-[#171A21]"
+                  >
+                    {result ? (
+                      <>
+                        View Details <Icon d={icons.arrow} className="h-3.5 w-3.5" />
+                      </>
+                    ) : (
+                      "Run a Quick Check first."
+                    )}
+                  </button>
+                </Card>
+              </div>
+            </div>
+          )}
+
+          {view === "calendar" && (
+            <div className="mx-auto max-w-2xl">
+              <h2 className="text-xl font-medium tracking-tight">Quantum Calendar</h2>
+              <p className="mt-1 text-[13px] text-faint">
+                Key milestones on the path to post-quantum crypto.
+              </p>
+              <div className="mt-5 space-y-3">
+                {MILESTONES.map((m) => (
+                  <Card key={m.title} className="flex items-center gap-4 p-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-lg border border-edge bg-pill px-2.5 py-1 text-xs font-semibold">
+                          {m.year}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${m.statusCls}`}
+                        >
+                          {m.status}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm font-medium">{m.title}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-faint">{m.body}</p>
+                      <a
+                        href={m.source}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="focus-ring mt-1.5 inline-block text-[11px] font-medium text-royal hover:text-[#1E40AF]"
+                      >
+                        Official source ↗
+                      </a>
+                    </div>
+                    <MilestoneArt kind={m.art} />
+                  </Card>
+                ))}
+              </div>
+
+              <div className="mt-8">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold text-fg">
+                    Live Quantum &amp; Crypto News
+                  </p>
+                  <span className="text-[11px] text-faint">
+                    Updated hourly · external sources
+                  </span>
+                </div>
+                {newsError ? (
+                  <button
+                    type="button"
+                    onClick={loadNews}
+                    className="focus-ring mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-edge px-4 py-4 text-sm text-faint transition hover:border-royal/50 hover:text-royal"
+                  >
+                    Couldn&apos;t load feeds. Retry ↻
+                  </button>
+                ) : news.length === 0 ? (
+                  <p className="mt-3 text-xs text-faint">
+                    No recent items matched the quantum keywords.
+                  </p>
+                ) : (
+                  <div className="mt-4 space-y-3">
+                    {news.map((n) => (
+                      <Card key={n.link} className="p-4">
+                        <a
+                          href={n.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="focus-ring text-sm font-medium leading-snug hover:text-royal"
+                        >
+                          {n.title} ↗
+                        </a>
+                        <p className="mt-1 text-[11px] text-faint">
+                          {n.source}
+                          {n.pubDate
+                            ? ` · ${new Date(n.pubDate).toLocaleDateString()}`
+                            : ""}
+                        </p>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {view === "ask" && (
+            <div className="mx-auto flex max-w-2xl flex-col">
+              <div>
+                <h2 className="text-xl font-medium tracking-tight">Ask Salvus</h2>
+                <p className="mt-1 text-[13px] text-faint">
+                  Quantum cryptography &amp; Salvus assistant
+                </p>
+              </div>
+
+              {aiLive === false && (
+                <p className="mt-3 rounded-xl border border-edge bg-pill px-3 py-2 text-[11px] leading-relaxed text-faint">
+                  Ask Salvus live AI is not configured yet (add GEMINI_API_KEY).
+                  Showing curated answers.
+                </p>
+              )}
+
+              <div className="mt-4 flex min-h-[320px] flex-1 flex-col gap-3 overflow-y-auto rounded-2xl border border-edge bg-card p-4">
+                {messages.length === 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {CHIPS.map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={() => sendQuestion(chip)}
+                        className="focus-ring rounded-full border border-edge bg-pill px-3 py-1.5 text-xs text-fg transition hover:border-royal/50 hover:text-royal"
+                      >
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {messages.map((m, i) => (
+                  <div
+                    key={i}
+                    className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                  >
+                    <div
+                      className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                        m.role === "user"
+                          ? "bg-royal text-white"
+                          : "border border-edge bg-pill text-fg"
+                      }`}
+                    >
+                      {m.text}
+                    </div>
+                  </div>
+                ))}
+                {sending && (
+                  <div className="flex justify-start">
+                    <span className="spinner inline-block h-4 w-4 rounded-full border-2 border-edge border-t-royal" />
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-3 flex items-center gap-2">
+                <input
+                  type="text"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") sendQuestion(question);
+                  }}
+                  placeholder="Ask about quantum cryptography or Salvus…"
+                  disabled={sending}
+                  className="focus-ring h-11 flex-1 rounded-xl border border-edge bg-card px-3.5 text-sm placeholder:text-faint disabled:opacity-60"
+                />
+                <button
+                  type="button"
+                  onClick={() => sendQuestion(question)}
+                  disabled={sending || !question.trim()}
+                  className="focus-ring h-11 rounded-xl bg-ink px-4 text-sm font-semibold text-white transition hover:bg-royal disabled:opacity-50 dark:bg-royal dark:hover:bg-[#3B82F6]"
+                >
+                  Send
+                </button>
+              </div>
+
+              <p className="mt-3 text-center text-[11px] text-faint">
+                Educational only. Not financial or security advice.
+              </p>
+            </div>
+          )}
+
+          {view === "help" && (
+            <div className="mx-auto max-w-2xl">
+              <Eyebrow>Support</Eyebrow>
+              <h2 className="mt-2 text-xl font-medium tracking-tight">
+                Contact Salvus Founder
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-faint">
+                Salvus is built and maintained independently. If you need help,
+                found a bug, or want to report a false verdict, reach out
+                directly on X.
+              </p>
+              <a
+                href="https://x.com/4thsonxbt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="focus-ring mt-5 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-royal dark:bg-royal dark:hover:bg-[#3B82F6]"
+              >
+                Message on X →
+              </a>
+              <p className="mt-4 text-xs leading-relaxed text-faint">
+                For security issues or false verdict reports, include the wallet
+                address and chain in your DM.
+              </p>
+            </div>
+          )}
+
+          {view === "docs" && (
+            <div className="mx-auto max-w-[760px]">
+              <Eyebrow>Documentation</Eyebrow>
+              <h2 className="mt-2 text-xl font-medium tracking-tight">
+                How Salvus works
+              </h2>
+              <p className="mt-1 text-sm text-faint">
+                A guide to quantum exposure, public keys, and how to read your
+                verdict.
+              </p>
+
+              <div className="mt-6 space-y-4">
+                {/* 1 — Why public key exposure matters */}
+                <Card className="p-5">
+                  <p className="text-sm font-semibold text-fg">
+                    1 · Why public key exposure matters
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    Bitcoin and Ethereum sign with elliptic-curve signatures
+                    (secp256k1) and Solana uses Ed25519. A sufficiently powerful
+                    quantum computer running Shor&apos;s algorithm could derive a
+                    private key from a public key. Before that key is ever
+                    revealed on-chain, your address is protected by hashing.
+                    Once the public key appears on-chain, the address is
+                    permanently exposed to future quantum key recovery.
+                  </p>
+                  <svg
+                    viewBox="0 0 640 72"
+                    className="mt-4 w-full"
+                    aria-hidden="true"
+                  >
+                    <rect
+                      x="0"
+                      y="14"
+                      width="170"
+                      height="44"
+                      rx="10"
+                      fill="rgb(var(--pill))"
+                      stroke="rgb(var(--edge))"
+                    />
+                    <text
+                      x="85"
+                      y="41"
+                      textAnchor="middle"
+                      fontSize="12"
+                      fill="rgb(var(--fg))"
+                    >
+                      Address (hashed)
+                    </text>
+                    <path
+                      d="M178 36h44m-8-6l8 6-8 6"
+                      stroke="rgb(var(--muted))"
+                      strokeWidth="2"
+                      fill="none"
+                      strokeLinecap="round"
+                    />
+                    <rect
+                      x="230"
+                      y="14"
+                      width="230"
+                      height="44"
+                      rx="10"
+                      fill="rgb(var(--pill))"
+                      stroke="rgb(var(--edge))"
+                    />
+                    <text
+                      x="345"
+                      y="41"
+                      textAnchor="middle"
+                      fontSize="12"
+                      fill="rgb(var(--fg))"
+                    >
+                      Public key (revealed after spend)
+                    </text>
+                    <path
+                      d="M468 36h44m-8-6l8 6-8 6"
+                      stroke="rgb(var(--muted))"
+                      strokeWidth="2"
+                      fill="none"
+                      strokeLinecap="round"
+                    />
+                    <rect
+                      x="520"
+                      y="14"
+                      width="120"
+                      height="44"
+                      rx="10"
+                      fill="#DC26261a"
+                      stroke="#DC2626"
+                      strokeOpacity="0.4"
+                    />
+                    <text
+                      x="580"
+                      y="41"
+                      textAnchor="middle"
+                      fontSize="12"
+                      fill="#DC2626"
+                    >
+                      Quantum risk
+                    </text>
+                  </svg>
+                </Card>
+
+                {/* 2 — How Salvus checks an address */}
+                <Card className="p-5">
+                  <p className="text-sm font-semibold text-fg">
+                    2 · How Salvus checks an address
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    Salvus never asks for a wallet connection or a private key.
+                    It detects the chain from the address format, queries public
+                    chain APIs (Blockstream for Bitcoin, PublicNode RPC for
+                    Ethereum, format validation for Solana), and applies a
+                    deterministic exposure model.
+                  </p>
+                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                    {["Detect chain", "Check on-chain exposure", "Return verdict"].map(
+                      (step, i) => (
+                        <span key={step} className="flex items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-pill px-3 py-1.5">
+                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-royal text-[10px] font-semibold text-white">
+                              {i + 1}
+                            </span>
+                            {step}
+                          </span>
+                          {i < 2 && (
+                            <span className="text-faint" aria-hidden="true">
+                              →
+                            </span>
+                          )}
+                        </span>
+                      ),
+                    )}
+                  </div>
+                </Card>
+
+                {/* 3 — Verdict meanings */}
+                <Card className="p-5">
+                  <p className="text-sm font-semibold text-fg">
+                    3 · Verdict meanings
+                  </p>
+                  <div className="mt-3 divide-y divide-edge">
+                    {VERDICT_DOCS.map((v) => (
+                      <div key={v.name} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                        <span
+                          className="mt-1 h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: v.dot }}
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <p className="text-xs font-semibold text-fg">{v.name}</p>
+                          <p className="mt-0.5 text-xs leading-relaxed text-faint">
+                            {v.body}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+
+                {/* 4 — Supported chains */}
+                <Card className="p-5">
+                  <p className="text-sm font-semibold text-fg">
+                    4 · Supported chains
+                  </p>
+                  <div className="mt-3 divide-y divide-edge">
+                    {CHAIN_DOCS.map((c) => (
+                      <div key={c.chain} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                        <span className="mt-0.5 shrink-0">
+                          <CoinMark chain={c.chain} size={16} />
+                        </span>
+                        <div>
+                          <p className="text-xs font-semibold text-fg">{c.chain}</p>
+                          <p className="mt-0.5 text-xs leading-relaxed text-faint">
+                            {c.note}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+
+                {/* 5 — Limitations & disclaimer */}
+                <Card className="p-5">
+                  <p className="text-sm font-semibold text-fg">
+                    5 · Limitations &amp; disclaimer
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    No cryptographically relevant quantum computer (CRQC) exists
+                    today. Salvus measures forward-looking public-key exposure,
+                    not immediate theft risk. It is an educational security tool
+                    and not financial or security advice.
+                  </p>
+                </Card>
+
+                {/* 6 — Data & privacy */}
+                <Card className="p-5">
+                  <p className="text-sm font-semibold text-fg">
+                    6 · Data &amp; privacy
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    No wallet connection. No private keys. No personal data
+                    stored. Chain lookups query public chain APIs directly, and
+                    Salvus&apos;s own API routes (news, Ask Salvus) are stateless and
+                    keep nothing about your address. The browser only stores
+                    lightweight UI preferences (theme, local counter) in
+                    localStorage.
+                  </p>
+                </Card>
+
+                {/* 7 — About Salvus */}
+                <Card className="p-5">
+                  <p className="text-sm font-semibold text-fg">7 · About Salvus</p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    Salvus (Latin for safe) was built to make quantum exposure
+                    understandable for every wallet holder before the
+                    post-quantum migration window arrives.
+                  </p>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-edge pt-4">
+                    <p className="text-xs text-faint">
+                      Created by 4thsonxbt
+                    </p>
+                    <a
+                      href="https://x.com/4thsonxbt"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="focus-ring inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-royal dark:bg-royal dark:hover:bg-[#3B82F6]"
+                    >
+                      Follow on X →
+                    </a>
+                  </div>
+                </Card>
+              </div>
+            </div>
+          )}
+        </main>
+        </div>
+      </div>
+
+      {/* ---------- Quick Check modal ---------- */}
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Quick address check"
+            className="w-full max-w-sm rounded-2xl border border-edge bg-card p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-sm font-medium">Quick Check</p>
+            <label htmlFor="quick-address" className="mt-4 mb-2 block text-xs text-faint">
+              Wallet address
+            </label>
+            <input
+              id="quick-address"
+              ref={inputRef}
+              type="text"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") runCheck(address);
+              }}
+              placeholder="Paste a BTC, ETH, or SOL address"
+              disabled={loading}
+              className="focus-ring font-mono-app h-11 w-full rounded-xl border border-edge bg-pill px-3.5 text-sm placeholder:text-faint disabled:opacity-60"
+            />
+            {error && (
+              <p className="mt-2 text-xs text-danger" role="alert">
+                {error}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => runCheck(address)}
+              disabled={loading}
+              className="focus-ring mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-white shadow-sm transition hover:bg-royal disabled:opacity-70 dark:bg-royal dark:hover:bg-[#3B82F6]"
+            >
+              {loading && (
+                <span
+                  className="spinner inline-block h-4 w-4 rounded-full border-2 border-white/40 border-t-white"
+                  aria-hidden="true"
+                />
+              )}
+              {loading ? "Checking..." : "Check"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ---------- Check details modal (read-only) ---------- */}
+      {detailsOpen &&
+        result &&
+        verdict &&
+        (() => {
+          const d = insightsFor(result, verdict);
+          return (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+              onClick={() => setDetailsOpen(false)}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Check details"
+                className="w-full max-w-sm rounded-2xl border border-edge bg-card p-5 shadow-xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium">Check Details</p>
+                  <button
+                    type="button"
+                    onClick={() => setDetailsOpen(false)}
+                    aria-label="Close"
+                    className="focus-ring rounded-lg p-1 text-faint hover:bg-pill hover:text-fg"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div className="mt-4 flex items-center gap-2">
+                  <span className="rounded-md border border-edge bg-pill px-2 py-0.5 text-[11px] font-semibold uppercase text-fg">
+                    {result.chain}
+                  </span>
+                  {statusPill && (
+                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusPill.cls}`}>
+                      {statusPill.label}
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-4 rounded-xl border border-edge bg-pill p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
+                    Wallet address
+                  </p>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <p className="font-mono-app min-w-0 flex-1 break-all text-xs">
+                      {result.address}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => copyAddress(result.address)}
+                      className="focus-ring shrink-0 rounded-lg border border-edge bg-card px-2 py-1 text-[11px] font-medium text-faint hover:text-fg"
+                    >
+                      {copied ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                </div>
+
+                {checkedAt && (
+                  <p className="mt-3 text-xs text-faint">
+                    Checked {checkedAt.toLocaleString()}
+                  </p>
+                )}
+
+                {/* Analysis write-up (folded in from the old Salvus Insights card). */}
+                <p className="mt-4 text-sm leading-relaxed text-fg">{d.text}</p>
+
+                <div className="mt-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
+                    Recommended action
+                  </p>
+                  <p className="mt-1 text-sm text-fg">{d.action}</p>
+                </div>
+
+                <p className="mt-4 border-t border-edge pt-3 text-[11px] leading-relaxed text-faint">
+                  Exposure reflects public-key visibility on-chain. No CRQC exists
+                  today; this is forward-looking risk.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setDetailsOpen(false)}
+                  className="focus-ring mt-4 w-full rounded-xl border border-edge bg-pill px-3 py-2 text-xs font-medium transition hover:bg-active"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+
+    </div>
+  );
+}

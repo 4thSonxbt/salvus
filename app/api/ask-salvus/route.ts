@@ -1,0 +1,84 @@
+import { NextResponse } from "next/server";
+
+const SYSTEM_PROMPT =
+  "You are Salvus AI, an educational assistant for a quantum-cryptography wallet exposure tool called Salvus. Answer ONLY questions about quantum cryptography, post-quantum cryptography (PQC), Shor's algorithm, public-key exposure, BTC/ETH/SOL quantum risk, and how to use Salvus. Keep answers concise (2–5 sentences), accurate, and plain-English. Never give financial advice, price predictions, or claim a quantum computer exists today that can break wallets. If asked something off-topic, politely redirect to quantum security or Salvus.";
+
+// Curated fallbacks so the tab works without an API key.
+const CURATED: [RegExp, string][] = [
+  [
+    /post-quantum|\bpqc\b/i,
+    "Post-quantum cryptography (PQC) is a set of new encryption and signature algorithms designed to resist attacks from future quantum computers. NIST standardized the first ones in 2024 (ML-KEM, ML-DSA, SLH-DSA). Wallets and chains are adopting them gradually, which is why migration timelines matter.",
+  ],
+  [
+    /taproot/i,
+    "A Taproot (bc1p…) Bitcoin address places its public key directly in the output script, so the key is visible on-chain from first use. Once a public key is public, a future quantum computer running Shor's algorithm could in principle derive the private key — so Taproot addresses are considered exposed today.",
+  ],
+  [
+    /2027|migration window|crqc/i,
+    "The 2027 migration window is the widely cited timeline by which cryptographically relevant quantum computers (CRQCs) are expected to become a practical concern. Addresses whose public keys are already on-chain are advised to migrate to fresh or PQC-protected addresses before then.",
+  ],
+  [
+    /how does salvus|check my wallet|check.*address/i,
+    "Salvus checks a BTC, ETH, or SOL address on-chain: it looks at whether the address has spent funds (which reveals its public key), whether it is a contract, and its address format (e.g., Taproot). It then reports whether the address is exposed, safe for now, or unverifiable — always erring toward unknown rather than a false safe.",
+  ],
+];
+
+const FALLBACK =
+  "I can explain post-quantum cryptography, why exposed public keys matter, the 2027 migration window, or how Salvus checks your wallet. What would you like to know?";
+
+// Minimal guard: at most one question per second per server instance.
+let lastCall = 0;
+
+export async function POST(req: Request) {
+  const now = Date.now();
+  if (now - lastCall < 1000) {
+    return NextResponse.json({
+      answer: "Slow down a moment — one question per second, please.",
+      live: true,
+    });
+  }
+  lastCall = now;
+
+  let question = "";
+  try {
+    const body = await req.json();
+    question = String(body?.question ?? "").slice(0, 500);
+  } catch {
+    // fall through to empty-question handling
+  }
+  if (!question) {
+    return NextResponse.json({
+      answer: "Ask me about quantum cryptography or Salvus.",
+      live: true,
+    });
+  }
+
+  const curated = CURATED.find(([re]) => re.test(question))?.[1];
+  const key = process.env.GEMINI_API_KEY;
+
+  if (!key) {
+    return NextResponse.json({ answer: curated ?? FALLBACK, live: false });
+  }
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: [{ role: "user", parts: [{ text: question }] }],
+        }),
+        signal: AbortSignal.timeout(15000),
+      },
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!answer) throw new Error("empty answer");
+    return NextResponse.json({ answer, live: true });
+  } catch {
+    return NextResponse.json({ answer: curated ?? FALLBACK, live: false });
+  }
+}
