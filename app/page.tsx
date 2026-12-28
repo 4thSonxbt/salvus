@@ -1483,24 +1483,15 @@ export default function Home() {
             </button>
             <span className="text-sm font-semibold">Salvus</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 rounded-full border border-edge bg-pill px-2.5 py-1 text-[11px] text-faint">
-              <span className="live-orb h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-              <span>Live on-chain data</span>
-            </div>
-            <button
-              type="button"
-              onClick={openQuickCheck}
-              className="focus-ring rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-royal dark:bg-royal dark:hover:bg-[#3B82F6]"
-            >
-              + Quick Check
-            </button>
-          </div>
         </header>
-        <div className="flex items-center border-b border-edge px-4 py-2 lg:hidden">
+        <div className="flex items-center justify-between border-b border-edge px-4 py-2 lg:hidden">
           <span className="rounded-full bg-active px-3 py-1.5 text-xs font-medium text-royal">
             {NAV.find(item => item.id === view)?.label || "Dashboard"}
           </span>
+          <div className="flex items-center gap-1.5 rounded-full border border-edge bg-pill px-2.5 py-1 text-[11px] text-faint">
+            <span className="live-orb h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span>Live on-chain data</span>
+          </div>
         </div>
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
@@ -1533,7 +1524,16 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Live ticker strip */}
+              {/* Mobile primary action: thumb-friendly full-width Quick Check */}
+        <button
+          type="button"
+          onClick={openQuickCheck}
+          className="focus-ring w-full rounded-xl bg-[#090E1A] py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-royal dark:bg-royal dark:hover:bg-[#3B82F6] lg:hidden"
+        >
+          Quick Check a wallet address →
+        </button>
+
+        {/* Live ticker strip */}
               <div
                 className="ticker-wrap mt-6 overflow-hidden border-y border-edge py-2"
                 aria-hidden="true"
