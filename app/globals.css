@@ -33,6 +33,26 @@ html.dark body {
     linear-gradient(180deg, #080a12 0%, #0a0c14 100%);
 }
 
+/* Result modal entrance: slide/fade in (~180ms). */
+.modal-in {
+  animation: modal-in 180ms ease-out;
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-in {
+    animation: none;
+  }
+}
+
 /* Ask Salvus: thinking dots + typewriter cursor. */
 .think-dot {
   animation: think-bounce 1s ease-in-out infinite;

@@ -989,6 +989,7 @@ export default function Home() {
         });
         window.history.replaceState(null, "", `#${res.chain}:${res.address}`);
         setModalOpen(false);
+        setDetailsOpen(true);
       }
     } catch {
       setError("Lookup failed. Check your connection and try again.");
@@ -1068,6 +1069,39 @@ export default function Home() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // Focus trap for the result modal: focus first control on open,
+  // cycle Tab inside, restore focus on close.
+  const resultModalRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!detailsOpen) return;
+    const prev = document.activeElement as HTMLElement | null;
+    const node = resultModalRef.current;
+    node?.querySelector<HTMLElement>("button")?.focus();
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Tab" || !node) return;
+      const f = [
+        ...node.querySelectorAll<HTMLElement>(
+          "button, [href], input, [tabindex]:not([tabindex='-1'])",
+        ),
+      ].filter((el) => el.offsetParent !== null);
+      if (!f.length) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      prev?.focus?.();
+    };
+  }, [detailsOpen]);
 
   const score =
     verdict === "exposed"
@@ -2302,63 +2336,76 @@ export default function Home() {
         </div>
       )}
 
-      {/* ---------- Check details modal (read-only) ---------- */}
+      {/* ---------- Result modal (verdict banner; shared by Quick Check + View Details) ---------- */}
       {detailsOpen &&
         result &&
         verdict &&
         (() => {
           const d = insightsFor(result, verdict);
+          const banner = {
+            exposed: { bg: "#EF4444", icon: "⚠️", label: "AT RISK" },
+            safe_for_now: { bg: "#059669", icon: "✅", label: "SAFE FOR NOW" },
+            no_private_key: { bg: "#7A7F8A", icon: "🔒", label: "NO PRIVATE KEY" },
+            unknown: { bg: "#F59E0B", icon: "❓", label: "COULDN'T VERIFY" },
+          }[verdict];
+          const nextStep = {
+            exposed:
+              "Move funds to a fresh address that has never sent a transaction.",
+            safe_for_now:
+              "No action needed yet — keep watching before you spend.",
+            no_private_key: "No private key is exposed. Not applicable.",
+            unknown: "Verify the address format or try again.",
+          }[verdict];
+          const shortAddr =
+            result.address.length > 16
+              ? `${result.address.slice(0, 8)}…${result.address.slice(-6)}`
+              : result.address;
           return (
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(0,0,0,0.55)] p-4 backdrop-blur-sm"
               onClick={() => setDetailsOpen(false)}
             >
               <div
+                ref={resultModalRef}
                 role="dialog"
                 aria-modal="true"
-                aria-label="Check details"
-                className="w-full max-w-sm rounded-2xl border border-edge bg-card p-5 shadow-xl"
+                aria-label="Check result"
                 onClick={(e) => e.stopPropagation()}
+                className="modal-in max-h-[85vh] w-full max-w-[480px] overflow-y-auto rounded-2xl border border-edge bg-white p-5 shadow-[0_24px_64px_rgba(0,0,0,0.35)] backdrop-blur-xl dark:border-white/10 dark:bg-[#12141B]/95"
               >
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium">Check Details</p>
+                <div
+                  className="flex items-center justify-between rounded-xl px-4 py-3 text-white"
+                  style={{ backgroundColor: banner.bg }}
+                >
+                  <span className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide">
+                    <span aria-hidden="true">{banner.icon}</span>
+                    {banner.label}
+                  </span>
                   <button
                     type="button"
                     onClick={() => setDetailsOpen(false)}
                     aria-label="Close"
-                    className="focus-ring rounded-lg p-1 text-faint hover:bg-pill hover:text-fg"
+                    className="focus-ring rounded-lg p-1 text-white/80 transition hover:text-white"
                   >
                     ✕
                   </button>
                 </div>
 
                 <div className="mt-4 flex items-center gap-2">
-                  <span className="rounded-md border border-edge bg-pill px-2 py-0.5 text-[11px] font-semibold uppercase text-fg">
+                  <span className="shrink-0 rounded-md border border-edge bg-pill px-2 py-0.5 text-[11px] font-semibold uppercase text-fg">
                     {result.chain}
                   </span>
-                  {statusPill && (
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusPill.cls}`}>
-                      {statusPill.label}
-                    </span>
-                  )}
-                </div>
-
-                <div className="mt-4 rounded-xl border border-edge bg-pill p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
-                    Wallet address
-                  </p>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <p className="font-mono-app min-w-0 flex-1 break-all text-xs">
-                      {result.address}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => copyAddress(result.address)}
-                      className="focus-ring shrink-0 rounded-lg border border-edge bg-card px-2 py-1 text-[11px] font-medium text-faint hover:text-fg"
-                    >
-                      {copied ? "Copied" : "Copy"}
-                    </button>
-                  </div>
+                  <span className="font-mono-app min-w-0 flex-1 break-all text-xs text-faint">
+                    {shortAddr}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => copyAddress(result.address)}
+                    className="focus-ring shrink-0 rounded-lg border border-edge bg-pill px-2 py-1 text-[11px] font-medium text-faint hover:text-fg"
+                    aria-label="Copy full address"
+                  >
+                    {copied ? "Copied" : "Copy"}
+                  </button>
                 </div>
 
                 {checkedAt && (
@@ -2367,28 +2414,39 @@ export default function Home() {
                   </p>
                 )}
 
-                {/* Analysis write-up (folded in from the old Salvus Insights card). */}
                 <p className="mt-4 text-sm leading-relaxed text-fg">{d.text}</p>
 
-                <div className="mt-3">
+                <div className="mt-3 rounded-xl border border-edge bg-pill p-3">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
-                    Recommended action
+                    Recommended next step
                   </p>
-                  <p className="mt-1 text-sm text-fg">{d.action}</p>
+                  <p className="mt-1 text-sm text-fg">{nextStep}</p>
                 </div>
 
                 <p className="mt-4 border-t border-edge pt-3 text-[11px] leading-relaxed text-faint">
-                  Exposure reflects public-key visibility on-chain. No CRQC exists
-                  today; this is forward-looking risk.
+                  Exposure reflects public-key visibility on-chain. No CRQC
+                  exists today; this is forward-looking risk.
                 </p>
 
-                <button
-                  type="button"
-                  onClick={() => setDetailsOpen(false)}
-                  className="focus-ring mt-4 w-full rounded-xl border border-edge bg-pill px-3 py-2 text-xs font-medium transition hover:bg-active"
-                >
-                  Close
-                </button>
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDetailsOpen(false);
+                      openQuickCheck();
+                    }}
+                    className="focus-ring flex-1 rounded-xl bg-ink px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-royal dark:bg-royal dark:hover:bg-[#3B82F6]"
+                  >
+                    Check another address
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDetailsOpen(false)}
+                    className="focus-ring flex-1 rounded-xl border border-edge bg-pill px-3 py-2.5 text-xs font-medium transition hover:bg-active"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
             </div>
           );
