@@ -1484,6 +1484,10 @@ export default function Home() {
             <span className="text-sm font-semibold">Salvus</span>
           </div>
           <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 rounded-full border border-edge bg-pill px-2.5 py-1 text-[11px] text-faint">
+              <span className="live-orb h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              <span>Live on-chain data</span>
+            </div>
             <button
               type="button"
               onClick={openQuickCheck}
@@ -1493,19 +1497,10 @@ export default function Home() {
             </button>
           </div>
         </header>
-        <div className="flex gap-1 overflow-x-auto border-b border-edge px-4 py-2 lg:hidden">
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setView(item.id)}
-              className={`focus-ring shrink-0 rounded-full px-3 py-1.5 text-xs ${
-                view === item.id ? "bg-active font-medium text-royal" : "font-light text-faint"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div className="flex items-center border-b border-edge px-4 py-2 lg:hidden">
+          <span className="rounded-full bg-active px-3 py-1.5 text-xs font-medium text-royal">
+            {NAV.find(item => item.id === view)?.label || "Dashboard"}
+          </span>
         </div>
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
