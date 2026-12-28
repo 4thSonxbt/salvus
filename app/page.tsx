@@ -800,6 +800,7 @@ export default function Home() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [theme, setTheme] = useState<Theme>("light");
   // Landing gate: null = undetermined (first paint), false = show gate.
@@ -1311,6 +1312,154 @@ export default function Home() {
         </div>
       </aside>
 
+      {/* ---------- Mobile drawer (slide-in, all nav items) ---------- */}
+      {mobileDrawerOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden"
+            onClick={() => setMobileDrawerOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-y-auto border-r border-edge bg-panel px-4 py-5 shadow-[4px_0_24px_rgba(15,23,42,0.12)] dark:border-r-white/10 dark:bg-panel dark:shadow-[4px_0_24px_rgba(0,0,0,0.5)] lg:hidden">
+            <div className="mb-5 flex items-center justify-between px-2">
+              <span className="text-[20px] font-bold uppercase tracking-[-0.02em] text-fg">
+                Salvus
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(false)}
+                aria-label="Close menu"
+                className="focus-ring rounded-lg p-1.5 text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-fg dark:text-[#94A3B8] dark:hover:bg-[#1C1F26]"
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+
+            <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
+              Platform
+            </p>
+            <nav className="flex w-full flex-col gap-1.5">
+              {NAV.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setView(item.id);
+                    setMobileDrawerOpen(false);
+                  }}
+                  className={`focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] tracking-tight transition-colors ${
+                    view === item.id
+                      ? "border border-[#E2E8F0] bg-white font-semibold text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-[#232730] dark:bg-[#171A21]"
+                      : "font-medium text-[#334155] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1A1D24]"
+                  }`}
+                >
+                  <Icon
+                    d={item.icon}
+                    className={`h-[18px] w-[18px] shrink-0 ${
+                      view === item.id ? "text-royal" : "text-[#475569] dark:text-[#94A3B8]"
+                    }`}
+                  />
+                  {item.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  resetSalvus();
+                  setMobileDrawerOpen(false);
+                }}
+                className="focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium tracking-tight text-[#334155] dark:text-[#94A3B8] transition-colors hover:bg-[#F1F5F9] dark:hover:bg-[#1A1D24] hover:text-fg"
+              >
+                <Icon
+                  d={icons.refresh}
+                  className={`h-[18px] w-[18px] shrink-0 text-[#475569] dark:text-[#94A3B8] ${spinning ? "animate-spin" : ""}`}
+                />
+                Refresh Salvus
+              </button>
+            </nav>
+
+            <div className="mt-auto flex w-full flex-col">
+              <div className="mb-1 flex w-full flex-col gap-1 border-t border-[#E5EAF2] pt-3 dark:border-[#232730]">
+                {(["Help Center", "Documentation"] as const).map((label, i) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => {
+                      setView(i === 0 ? "help" : "docs");
+                      setMobileDrawerOpen(false);
+                    }}
+                    className={`focus-ring flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-active/50 hover:text-fg ${
+                      (i === 0 && view === "help") || (i === 1 && view === "docs")
+                        ? "font-medium text-fg"
+                        : "text-[#475569] dark:text-[#94A3B8]"
+                    }`}
+                  >
+                    <Icon d={i === 0 ? icons.help : icons.docs} className="h-4 w-4 shrink-0" />
+                    {label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                  aria-pressed={theme === "dark"}
+                  className="focus-ring flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-[#475569] dark:text-[#94A3B8] hover:bg-active/50 hover:text-fg"
+                >
+                  <Icon
+                    d={theme === "dark" ? icons.moon : icons.sun}
+                    className="h-4 w-4 shrink-0"
+                  />
+                  <span className="flex-1">
+                    {theme === "dark" ? "Dark mode" : "Light mode"}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                      theme === "dark" ? "bg-royal" : "bg-[#E2E8F0]"
+                    }`}
+                  >
+                    <span
+                      className={`absolute h-3 w-3 rounded-full bg-white transition-transform ${
+                        theme === "dark" ? "translate-x-3.5" : "translate-x-0.5"
+                      }`}
+                    />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    exitToGate();
+                    setMobileDrawerOpen(false);
+                  }}
+                  className="focus-ring flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg dark:text-[#94A3B8]"
+                >
+                  <Icon d={icons.arrowLeft} className="h-4 w-4 shrink-0" />
+                  Exit
+                </button>
+              </div>
+
+              <a
+                href="https://x.com/4thsonxbt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="focus-ring mt-3 flex w-full items-center gap-2.5 rounded-lg border-t border-[#E5EAF2] py-1.5 pt-3 px-2.5 text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg dark:border-[#22252D] dark:text-[#94A3B8]"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                >
+                  <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L1.6 2h6.4l4.4 5.9L18.9 2zm-1.1 18h1.7L7.1 3.9H5.3L17.8 20z" />
+                </svg>
+                Support on X
+              </a>
+            </div>
+          </aside>
+        </>
+      )}
+
       {/* ---------- Main column ---------- */}
       <div
         className={`flex min-w-0 flex-1 flex-col transition-[margin] duration-200 ease-in-out ${
@@ -1322,12 +1471,16 @@ export default function Home() {
         {/* Mobile header */}
         <header className="flex items-center justify-between border-b border-edge px-4 py-3 lg:hidden">
           <div className="flex items-center gap-2">
-            <svg viewBox="0 0 20 20" className="h-4 w-4">
-              <rect x="2" y="2" width="7" height="7" rx="1.5" fill="currentColor" />
-              <rect x="11" y="2" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.45" />
-              <rect x="2" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.45" />
-              <rect x="11" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.2" />
-            </svg>
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              aria-label="Open menu"
+              className="focus-ring -ml-1 rounded-lg p-1.5 text-fg transition-colors hover:bg-active"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M3 12h18M3 6h18M3 18h18" strokeLinecap="round" />
+              </svg>
+            </button>
             <span className="text-sm font-semibold">Salvus</span>
           </div>
           <div className="flex items-center gap-2">
