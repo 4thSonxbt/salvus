@@ -816,14 +816,51 @@ export default function Home() {
   const [aiLive, setAiLive] = useState<boolean | null>(null);
   const chatAbort = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Typewriter state: which message index is being revealed and how far.
+  const [typed, setTyped] = useState<{ idx: number; n: number } | null>(null);
+  const typeTimer = useRef<number | null>(null);
+  const msgCountRef = useRef(0);
+  const reduceMotion = useRef(false);
+
+  useEffect(() => {
+    reduceMotion.current = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+  }, []);
+
+  function cancelTyping() {
+    if (typeTimer.current !== null) {
+      window.clearInterval(typeTimer.current);
+      typeTimer.current = null;
+    }
+    setTyped(null);
+  }
+
+  // Reveal `full` progressively inside message `idx`; instant when the user
+  // prefers reduced motion.
+  function startTyping(idx: number, full: string) {
+    cancelTyping();
+    if (reduceMotion.current || !full) return;
+    const len = full.length;
+    const step = Math.max(1, Math.ceil(len / 150));
+    let n = 0;
+    setTyped({ idx, n: 0 });
+    typeTimer.current = window.setInterval(() => {
+      n = Math.min(len, n + step);
+      setTyped({ idx, n });
+      if (n >= len) cancelTyping();
+    }, 16);
+  }
 
   async function sendQuestion(q: string) {
     const text = q.trim();
     if (!text || sending) return;
     chatAbort.current?.abort();
+    cancelTyping();
     const ctrl = new AbortController();
     chatAbort.current = ctrl;
     setQuestion("");
+    msgCountRef.current += 1;
     setMessages((m) => [...m, { role: "user", text }]);
     setSending(true);
     try {
@@ -835,12 +872,14 @@ export default function Home() {
       });
       const data = await res.json();
       setAiLive(Boolean(data.live));
-      setMessages((m) => [
-        ...m,
-        { role: "salvus", text: data.answer ?? "Sorry, I couldn't answer that." },
-      ]);
+      const idx = msgCountRef.current;
+      msgCountRef.current += 1;
+      const answer = data.answer ?? "Sorry, I couldn't answer that.";
+      setMessages((m) => [...m, { role: "salvus", text: answer }]);
+      startTyping(idx, answer);
     } catch {
       if (ctrl.signal.aborted) return; // refreshed mid-flight: drop silently
+      msgCountRef.current += 1;
       setMessages((m) => [
         ...m,
         { role: "salvus", text: "Connection problem — please try again." },
@@ -987,9 +1026,11 @@ export default function Home() {
     setAddress("");
     setModalOpen(false);
     setDetailsOpen(false);
-    // Clear the Ask Salvus chat and drop any in-flight request.
+    // Clear the Ask Salvus chat and drop any in-flight request/typing.
     chatAbort.current?.abort();
     chatAbort.current = null;
+    cancelTyping();
+    msgCountRef.current = 0;
     setMessages([]);
     setQuestion("");
     setSending(false);
@@ -1887,13 +1928,30 @@ export default function Home() {
                           : "border border-edge bg-pill text-fg"
                       }`}
                     >
-                      {m.text}
+                      {m.role === "salvus" && typed && typed.idx === i ? (
+                        <span>
+                          {m.text.slice(0, typed.n)}
+                          <span
+                            className="cursor-blink ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 bg-royal"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      ) : (
+                        m.text
+                      )}
                     </div>
                   </div>
                 ))}
                 {sending && (
                   <div className="flex justify-start">
-                    <span className="spinner inline-block h-4 w-4 rounded-full border-2 border-edge border-t-royal" />
+                    <div className="flex items-center gap-2 rounded-2xl border border-edge bg-pill px-3.5 py-2.5 text-sm text-faint">
+                      <span>Salvus AI is thinking</span>
+                      <span className="flex items-center gap-1" aria-hidden="true">
+                        <span className="think-dot h-1.5 w-1.5 rounded-full bg-royal" />
+                        <span className="think-dot h-1.5 w-1.5 rounded-full bg-royal" />
+                        <span className="think-dot h-1.5 w-1.5 rounded-full bg-royal" />
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
