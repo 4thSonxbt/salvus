@@ -1728,9 +1728,13 @@ export default function Home() {
                     <p className="mt-2 text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-fg">
                       {m.value}
                     </p>
-                    <div className="mt-3">
-                      {m.custom ?? <DeltaPill up={m.delta} text={m.deltaText} />}
-                    </div>
+                    {(m.custom || m.deltaText) && (
+                      <div className="mt-3">
+                        {m.custom ?? (
+                          <DeltaPill up={m.delta} text={m.deltaText} />
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
               </Card>
