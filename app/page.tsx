@@ -242,15 +242,30 @@ const NAV: { id: View; label: string; icon: React.ReactNode }[] = [
 
 /* ---------------- Verdict config ---------------- */
 
-type RingCfg = { pct: number; color: string; label: string; glow: string };
-
-const RING_CFG: Record<Verdict | "none", RingCfg> = {
-  none: { pct: 38, color: "#0EA5E9", label: "STANDBY", glow: "" },
-  safe_for_now: { pct: 96, color: "#059669", label: "SAFE FOR NOW", glow: "ring-glow-safe" },
-  exposed: { pct: 25, color: "#DC2626", label: "AT RISK", glow: "ring-glow-exposed" },
-  no_private_key: { pct: 60, color: "#7A7F8A", label: "NO PRIVATE KEY", glow: "" },
-  unknown: { pct: 55, color: "#F59E0B", label: "VERIFY", glow: "ring-glow-verify" },
+type RingCfg = {
+  pct: number | null;
+  color: string;
+  label: string;
+  glow: string;
 };
+
+// Single source of truth for the risk model: pct = risk percentage
+// (null = show no number). Higher = more exposed.
+const RING_CFG: Record<Verdict | "none", RingCfg> = {
+  none: { pct: null, color: "#0EA5E9", label: "STANDBY", glow: "" },
+  safe_for_now: { pct: 20, color: "#059669", label: "SAFE FOR NOW", glow: "ring-glow-safe" },
+  exposed: { pct: 96, color: "#DC2626", label: "AT RISK", glow: "ring-glow-exposed" },
+  no_private_key: { pct: null, color: "#7A7F8A", label: "NO PRIVATE KEY", glow: "" },
+  unknown: { pct: null, color: "#F59E0B", label: "VERIFY", glow: "ring-glow-verify" },
+};
+
+// The one string every risk-% surface (top card + ring center) renders.
+function riskDisplay(verdict: Verdict | null): string {
+  if (!verdict) return "—";
+  const cfg = RING_CFG[verdict];
+  if (cfg.pct === null) return verdict === "no_private_key" ? "N/A" : "—";
+  return `${cfg.pct}%`;
+}
 
 
 function insightsFor(res: LookupResult, verdict: Verdict): {
@@ -622,13 +637,15 @@ function TickRing({ verdict, theme }: { verdict: Verdict | null; theme: Theme })
   const cfg = RING_CFG[verdict ?? "none"];
   const TICKS = 48;
   const reduced = usePrefersReducedMotion();
+  // Null pct (standby / verify / no key) leaves the gauge empty.
+  const target = cfg.pct ?? 0;
   // Sweep the active ticks 0 → target with ease-out, and count the number.
   const [animPct, setAnimPct] = useState(0);
   const animFrom = useRef(0);
   useEffect(() => {
     if (reduced) {
-      animFrom.current = cfg.pct;
-      setAnimPct(cfg.pct);
+      animFrom.current = target;
+      setAnimPct(target);
       return;
     }
     const from = animFrom.current;
@@ -638,16 +655,16 @@ function TickRing({ verdict, theme }: { verdict: Verdict | null; theme: Theme })
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / dur);
       const eased = 1 - Math.pow(1 - t, 3);
-      setAnimPct(from + (cfg.pct - from) * eased);
+      setAnimPct(from + (target - from) * eased);
       if (t < 1) {
         raf = requestAnimationFrame(step);
       } else {
-        animFrom.current = cfg.pct;
+        animFrom.current = target;
       }
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [cfg.pct, reduced]);
+  }, [target, reduced]);
   const lit = Math.round((TICKS * animPct) / 100);
   // Subtle live glow on active ticks: soft in light, stronger in dark.
   const dark = theme === "dark";
@@ -693,7 +710,7 @@ function TickRing({ verdict, theme }: { verdict: Verdict | null; theme: Theme })
           {cfg.label}
         </p>
         <p className="text-[11px] text-faint tabular-nums">
-          {Math.round(animPct)}%
+          {riskDisplay(verdict)}
         </p>
       </div>
     </div>
@@ -1105,11 +1122,9 @@ export default function Home() {
     };
   }, [detailsOpen]);
 
-  // Exposure Score stays in lockstep with the Quantum Safety ring's risk pct.
-  const score = verdict ? `${RING_CFG[verdict].pct}%` : "38%";
   const statusDot =
     verdict === "exposed"
-      ? { cls: "bg-danger", text: "At Risk" }
+      ? { cls: "bg-danger", text: "At risk" }
       : verdict === "safe_for_now"
         ? { cls: "bg-safe", text: "Safe for now" }
         : verdict === "no_private_key"
@@ -1628,7 +1643,7 @@ export default function Home() {
                 {[
                   {
                     label: "Risk exposure",
-                    value: score,
+                    value: riskDisplay(verdict),
                     custom: (
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-pill px-2.5 py-1 text-[11px] text-faint">
                         <span
