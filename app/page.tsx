@@ -267,14 +267,16 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
         return {
           headline: "At Risk",
           text: "Solana wallet addresses are Ed25519 public keys themselves, so every Solana address is inherently exposed.",
-          action: "Move funds to a fresh address that has never revealed a public key.",
+          action:
+          "Every Solana address is an Ed25519 public key, so exposure is inherent to the chain's current address model. Moving to another Solana address does not remove this exposure.",
         };
       }
       if (taproot) {
         return {
           headline: "At Risk",
           text: "Taproot addresses put the public key directly in the output script, so this address is already exposed.",
-          action: "Migrate funds to a fresh P2WPKH or P2PKH address that has not revealed its key.",
+          action:
+          "Taproot addresses expose the public key by design. If you want an unexposed Bitcoin address today, use a fresh P2WPKH or P2PKH address that has never spent — and avoid spending from it until you intend to migrate.",
         };
       }
       return {
@@ -1103,23 +1105,17 @@ export default function Home() {
     };
   }, [detailsOpen]);
 
-  const score =
-    verdict === "exposed"
-      ? "100%"
-      : verdict === "safe_for_now"
-        ? "0%"
-        : verdict === "no_private_key"
-          ? "N/A"
-          : "—";
+  // Exposure Score stays in lockstep with the Quantum Safety ring's risk pct.
+  const score = verdict ? `${RING_CFG[verdict].pct}%` : "38%";
   const statusDot =
     verdict === "exposed"
-      ? { cls: "bg-danger", text: "Latest address: exposed" }
+      ? { cls: "bg-danger", text: "At Risk" }
       : verdict === "safe_for_now"
-        ? { cls: "bg-safe", text: "Latest address: no key exposed" }
+        ? { cls: "bg-safe", text: "Safe for now" }
         : verdict === "no_private_key"
-          ? { cls: "bg-faint", text: "Latest address: contract / no key" }
+          ? { cls: "bg-faint", text: "No private key" }
           : verdict === "unknown"
-            ? { cls: "bg-warn", text: "Latest address: unverified" }
+            ? { cls: "bg-warn", text: "Couldn't verify" }
             : { cls: "bg-faint", text: "No address checked yet" };
   const statusPill =
     verdict === "exposed"
@@ -1631,7 +1627,7 @@ export default function Home() {
               <Card className="grid grid-cols-1 divide-y divide-edge sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 {[
                   {
-                    label: "Exposure Score",
+                    label: "Risk exposure",
                     value: score,
                     custom: (
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-pill px-2.5 py-1 text-[11px] text-faint">
@@ -2263,10 +2259,7 @@ export default function Home() {
                     understandable for every wallet holder before the
                     post-quantum migration window arrives.
                   </p>
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-edge pt-4">
-                    <p className="text-xs text-faint">
-                      Created by 4thsonxbt
-                    </p>
+                  <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-edge pt-4">
                     <a
                       href="https://x.com/4thsonxbt"
                       target="_blank"
@@ -2349,14 +2342,23 @@ export default function Home() {
             no_private_key: { bg: "#7A7F8A", icon: "🔒", label: "NO PRIVATE KEY" },
             unknown: { bg: "#F59E0B", icon: "❓", label: "COULDN'T VERIFY" },
           }[verdict];
-          const nextStep = {
+          const isTaproot =
+            result.chain === "btc" &&
+            result.address.toLowerCase().startsWith("bc1p");
+          const nextStepMap = {
             exposed:
               "Move funds to a fresh address that has never sent a transaction.",
             safe_for_now:
               "No action needed yet — keep watching before you spend.",
             no_private_key: "No private key is exposed. Not applicable.",
             unknown: "Verify the address format or try again.",
-          }[verdict];
+          };
+          const nextStep =
+            verdict === "exposed" && result.chain === "sol"
+              ? "Every Solana address is an Ed25519 public key, so exposure is inherent to the chain's current address model. Moving to another Solana address does not remove this exposure."
+              : verdict === "exposed" && isTaproot
+                ? "Taproot addresses expose the public key by design. If you want an unexposed Bitcoin address today, use a fresh P2WPKH or P2PKH address that has never spent — and avoid spending from it until you intend to migrate."
+                : nextStepMap[verdict];
           const shortAddr =
             result.address.length > 16
               ? `${result.address.slice(0, 8)}…${result.address.slice(-6)}`

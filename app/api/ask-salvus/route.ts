@@ -11,7 +11,11 @@ const CURATED: [RegExp, string][] = [
   ],
   [
     /taproot/i,
-    "A Taproot (bc1p…) Bitcoin address places its public key directly in the output script, so the key is visible on-chain from first use. Once a public key is public, a future quantum computer running Shor's algorithm could in principle derive the private key — so Taproot addresses are considered exposed today.",
+    "A Taproot (bc1p…) Bitcoin address places its public key directly in the output script, so the key is visible on-chain from first use. Once a public key is public, a future quantum computer running Shor's algorithm could in principle derive the private key — so Taproot addresses are considered exposed today. Taproot exposes the public key by design; for an unexposed Bitcoin address use a fresh P2WPKH or P2PKH address that has never spent.",
+  ],
+  [
+    /solana|\bsol\b|ed25519/i,
+    "Every Solana address is an Ed25519 public key, so exposure is inherent to the chain's current address model. Moving to another Solana address does not remove this exposure.",
   ],
   [
     /2027|migration window|crqc/i,
