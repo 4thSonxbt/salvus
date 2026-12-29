@@ -3,10 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { lookupAddress, type LookupResult } from "../lib/chain-query";
 import { assessRisk, type Verdict } from "../lib/quantum-risk";
+import { READINESS, getAverageReadiness } from "../lib/readiness-data";
 
 const HASH_RE = /^#(btc|eth|sol):(.+)$/i;
 
-type View = "dashboard" | "calendar" | "ask" | "help" | "docs";
+type View =
+  | "dashboard"
+  | "calendar"
+  | "readiness"
+  | "ask"
+  | "help"
+  | "docs";
 type Theme = "light" | "dark";
 
 /* ---------------- Inline icons (lucide-style, no deps) ---------------- */
@@ -41,6 +48,13 @@ const icons = {
     <>
       <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
       <path d="M3 3v5h5" />
+    </>
+  ),
+  layers: (
+    <>
+      <path d="M12 2 2 7l10 5 10-5-10-5z" />
+      <path d="M2 12l10 5 10-5" />
+      <path d="M2 17l10 5 10-5" />
     </>
   ),
   arrowLeft: (
@@ -237,6 +251,7 @@ const CHIPS = [
 const NAV: { id: View; label: string; icon: React.ReactNode }[] = [
   { id: "dashboard", label: "Dashboard", icon: icons.dashboard },
   { id: "calendar", label: "Quantum Calendar", icon: icons.calendar },
+  { id: "readiness", label: "Readiness Index", icon: icons.layers },
   { id: "ask", label: "Ask Salvus", icon: icons.chat },
 ];
 
@@ -829,6 +844,9 @@ export default function Home() {
   const [news, setNews] = useState<NewsItem[]>([]);
   const [newsUpdatedAt, setNewsUpdatedAt] = useState<string | null>(null);
   const [newsBusy, setNewsBusy] = useState(false);
+  const [readinessFilter, setReadinessFilter] = useState<
+    "All" | "L1" | "L2" | "PQC-native"
+  >("All");
   const [newsError, setNewsError] = useState(false);
   const [messages, setMessages] = useState<
     { role: "user" | "salvus"; text: string }[]
@@ -1695,11 +1713,11 @@ export default function Home() {
                   },
                   {
                     label: "Quantum Readiness",
-                    value: "38.4%",
+                    value: `${getAverageReadiness()}%`,
                     custom: null,
                     delta: false,
                     deltaText: "",
-                    info: "Reference measure of how prepared major ecosystems are for post-quantum migration.",
+                    info: "Reference average readiness across ecosystems in the Salvus Readiness Index (based on public PQC roadmaps).",
                   },
                 ].map((m) => (
                   <div key={m.label} className="px-5 py-5">
@@ -2072,7 +2090,143 @@ export default function Home() {
             </div>
           )}
 
-          {view === "help" && (
+                {view === "readiness" && (
+        <div className="mx-auto w-full max-w-[860px]">
+          <Eyebrow>Quantum Readiness Index</Eyebrow>
+          <h2 className="mt-1 text-xl font-medium tracking-tight text-fg">
+            Which chains are ready for post-quantum?
+          </h2>
+          <p className="mt-1 text-[13px] text-faint">
+            Curated reference of public PQC migration status and exposure
+            across major ecosystems. Not live chain data.
+          </p>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            {[
+              `Chains tracked: ${READINESS.length}`,
+              `PQC-native: ${READINESS.filter((c) => c.category === "PQC-native").length}`,
+              `Reference readiness: ${getAverageReadiness()}%`,
+            ].map((s) => (
+              <span
+                key={s}
+                className="rounded-full border border-edge bg-pill px-3 py-1 text-[11px] text-faint"
+              >
+                {s}
+              </span>
+            ))}
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {(["All", "L1", "L2", "PQC-native"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setReadinessFilter(f)}
+                className={`focus-ring rounded-full px-3 py-1.5 text-xs ${
+                  readinessFilter === f
+                    ? "bg-active font-medium text-royal"
+                    : "font-light text-faint"
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-4 flex flex-col gap-3">
+            {READINESS.filter(
+              (c) => readinessFilter === "All" || c.category === readinessFilter,
+            ).sort((a, b) => b.score - a.score).map((c) => {
+              const statusCls =
+                c.status === "PQC-native"
+                  ? "bg-safe/15 text-safe"
+                  : c.status === "In research"
+                    ? "bg-royal/15 text-royal"
+                    : c.status === "Inherits Ethereum"
+                      ? "bg-pill text-faint"
+                      : "bg-warn/15 text-warn";
+              const barColor =
+                c.status === "PQC-native"
+                  ? "#059669"
+                  : c.status === "In research"
+                    ? "#1D4ED8"
+                    : c.status === "Inherits Ethereum"
+                      ? "#64748B"
+                      : "#F59E0B";
+              return (
+                <Card key={c.id} className="p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-md border border-edge bg-pill px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-fg">
+                        {c.category}
+                      </span>
+                      <span className="text-sm font-semibold text-fg">
+                        {c.name}
+                      </span>
+                      <span className="text-xs text-faint">{c.ticker}</span>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${statusCls}`}
+                    >
+                      {c.status}
+                    </span>
+                  </div>
+                  <div className="mt-3 flex items-center gap-3">
+                    <span className="w-10 shrink-0 text-right text-sm font-semibold tabular-nums text-fg">
+                      {c.score}
+                    </span>
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-pill">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${c.score}%`,
+                          backgroundColor: barColor,
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <p className="mt-3 text-xs leading-relaxed text-fg">
+                    <span className="font-semibold">Scheme:</span> {c.scheme}
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    {c.exposure}
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    <span className="font-semibold">Roadmap:</span> {c.roadmap}{" "}
+                    <span className="font-semibold">Timeline:</span>{" "}
+                    {c.timeline}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    {c.sources.map((s) => (
+                      <a
+                        key={s.url}
+                        href={s.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="focus-ring text-[11px] font-medium text-royal hover:text-[#1E40AF]"
+                      >
+                        {s.label} ↗
+                      </a>
+                    ))}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+
+          <p className="mt-6 text-[11px] leading-relaxed text-faint">
+            Curated reference compiled from public announcements and
+            documentation. Project claims are marked and should be verified
+            independently. No Q-Day date is known; migration windows are
+            projections. Not financial advice.
+          </p>
+          <p className="mt-2 text-[11px] text-faint">
+            Last reviewed: Dec 2026
+          </p>
+        </div>
+      )}
+
+{view === "help" && (
             <div className="mx-auto max-w-2xl">
               <Eyebrow>Support</Eyebrow>
               <h2 className="mt-2 text-xl font-medium tracking-tight">
@@ -2309,9 +2463,21 @@ export default function Home() {
                   </p>
                 </Card>
 
-                {/* 7 — About Salvus */}
+                {/* 7 — Readiness Index */}
+      <Card className="p-5">
+        <p className="text-sm font-semibold text-fg">7 · Readiness Index</p>
+        <p className="mt-2 text-xs leading-relaxed text-faint">
+          The Readiness Index in the sidebar is a curated scoreboard of public
+          post-quantum migration status across major chains, with per-chain
+          scheme, exposure notes, timelines, and source links. Scores are
+          reference values compiled from public announcements — not live chain
+          data, not project endorsements, and not financial advice.
+        </p>
+      </Card>
+
+      {/* 8 — About Salvus */}
                 <Card className="p-5">
-                  <p className="text-sm font-semibold text-fg">7 · About Salvus</p>
+                  <p className="text-sm font-semibold text-fg">8 · About Salvus</p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
                     Salvus (Latin for safe) was built to make quantum exposure
                     understandable for every wallet holder before the
