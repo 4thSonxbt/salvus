@@ -976,18 +976,107 @@ export default function Home() {
 
   // Time-aware greeting, computed on mount (client only).
   const [greeting, setGreeting] = useState("Good day");
+  // Character-by-character reveal, once per session; caret fades after.
+  const [greetTyped, setGreetTyped] = useState<number | null>(null);
+  const [caretOn, setCaretOn] = useState(false);
   useEffect(() => {
     const hour = new Date().getHours();
-    setGreeting(
+    const g =
       hour >= 5 && hour <= 11
         ? "Good morning"
         : hour >= 12 && hour <= 16
           ? "Good afternoon"
           : hour >= 17 && hour <= 21
             ? "Good evening"
-            : "Welcome back",
-    );
+            : "Welcome back";
+    setGreeting(g);
+    if (window.sessionStorage.getItem("salvus-greet-done")) return;
+    window.sessionStorage.setItem("salvus-greet-done", "1");
+    if (reduceMotion.current) return;
+    setCaretOn(true);
+    const dur = 650;
+    const start = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setGreetTyped(Math.round(g.length * eased));
+      if (t < 1) {
+        raf = requestAnimationFrame(step);
+      } else {
+        setGreetTyped(null);
+        setCaretOn(false);
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
   }, []);
+
+  // Count-up for reference stats. First paint keeps final values (no
+  // hydration/layout jump); the sweep runs once per mount afterwards.
+  const [refNums, setRefNums] = useState<{
+    addr: string;
+    read: string;
+    net: string;
+  } | null>(null);
+  const countedOnce = useRef(false);
+  useEffect(() => {
+    if (countedOnce.current || reduceMotion.current) return;
+    countedOnce.current = true;
+    const addrTarget = addrCount;
+    const readTarget = getAverageReadiness();
+    const netTarget = 27.1;
+    const dur = 900;
+    const start = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setRefNums({
+        addr: Math.round(addrTarget * eased).toLocaleString(),
+        read: `${(readTarget * eased).toFixed(1)}%`,
+        net: `${(netTarget * eased).toFixed(1)}%`,
+      });
+      if (t < 1) {
+        raf = requestAnimationFrame(step);
+      } else {
+        setRefNums(null);
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // Exposure Score counts up only when a check completes (synced with the
+  // ring's 800ms ease-out), never on page load.
+  const [scoreAnim, setScoreAnim] = useState<number | null>(null);
+  const prevVerdict = useRef<Verdict | null>(null);
+  useEffect(() => {
+    const previous = prevVerdict.current;
+    prevVerdict.current = verdict;
+    if (!verdict || reduceMotion.current) {
+      setScoreAnim(null);
+      return;
+    }
+    if (previous === verdict) return;
+    const target = RING_CFG[verdict].pct;
+    if (target === null) {
+      setScoreAnim(null);
+      return;
+    }
+    const dur = 800;
+    const start = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setScoreAnim(Math.round(target * eased));
+      if (t < 1) raf = requestAnimationFrame(step);
+      else setScoreAnim(null);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [verdict]);
 
   // Landing gate: pass once per session, or immediately for deep links.
   useEffect(() => {
@@ -1638,7 +1727,15 @@ export default function Home() {
                 <div>
                   <Eyebrow>Salvus · Quantum Exposure</Eyebrow>
                   <h1 className="mt-1 text-[32px] font-semibold tracking-[-0.025em] text-fg">
-                    {greeting}
+                    {greetTyped === null
+                      ? greeting
+                      : greeting.slice(0, greetTyped)}
+                    <span
+                      aria-hidden="true"
+                      className={`greet-caret transition-opacity duration-300 ${
+                        caretOn ? "opacity-100" : "opacity-0"
+                      }`}
+                    />
                   </h1>
                   <p className="mt-0.5 text-[15px] font-light text-faint">
                     Quantum exposure overview
@@ -1693,7 +1790,10 @@ export default function Home() {
                 {[
                   {
                     label: "Risk exposure",
-                    value: riskDisplay(verdict),
+                    value:
+                      scoreAnim !== null
+                        ? `${scoreAnim}%`
+                        : riskDisplay(verdict),
                     custom: (
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-pill px-2.5 py-1 text-[11px] text-faint">
                         <span
@@ -1709,7 +1809,9 @@ export default function Home() {
                   },
                   {
                     label: "Addresses Checked",
-                    value: addrCount.toLocaleString(),
+                    value: refNums
+                      ? refNums.addr
+                      : addrCount.toLocaleString(),
                     custom: null,
                     delta: false,
                     deltaText: "",
@@ -1717,7 +1819,9 @@ export default function Home() {
                   },
                   {
                     label: "Quantum Readiness",
-                    value: `${getAverageReadiness()}%`,
+                    value: refNums
+                      ? refNums.read
+                      : `${getAverageReadiness()}%`,
                     custom: null,
                     delta: false,
                     deltaText: "",
@@ -1750,7 +1854,7 @@ export default function Home() {
                   <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-[34px] font-semibold leading-none tracking-[-0.03em]">
-                        27.1%
+                        {refNums ? refNums.net : "27.1%"}
                       </p>
                       <p className="mt-1.5 text-xs text-faint">
                         Global Bitcoin Public-Key Exposure (Reference)

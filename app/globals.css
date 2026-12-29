@@ -33,6 +33,21 @@ html.dark body {
     linear-gradient(180deg, #080a12 0%, #0a0c14 100%);
 }
 
+/* Greeting caret during the one-per-session typewriter reveal. */
+.greet-caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.85em;
+  margin-left: 3px;
+  background: currentColor;
+  animation: cursor-blink 0.9s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .greet-caret {
+    animation: none;
+  }
+}
+
 /* Result modal entrance: slide/fade in (~180ms). */
 .modal-in {
   animation: modal-in 180ms ease-out;
