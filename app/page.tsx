@@ -979,6 +979,9 @@ export default function Home() {
   // Character-by-character reveal, once per session; caret fades after.
   const [greetTyped, setGreetTyped] = useState<number | null>(null);
   const [caretOn, setCaretOn] = useState(false);
+  // Shared animation start so a StrictMode remount resumes instead of
+  // restarting (or stalling) the reveal. Null on a fresh page load.
+  const greetStartRef = useRef<number | null>(null);
   useEffect(() => {
     const hour = new Date().getHours();
     const g =
@@ -990,27 +993,57 @@ export default function Home() {
             ? "Good evening"
             : "Welcome back";
     setGreeting(g);
-    if (window.sessionStorage.getItem("salvus-greet-done")) return;
-    window.sessionStorage.setItem("salvus-greet-done", "1");
-    if (reduceMotion.current) return;
-    setCaretOn(true);
-    const dur = 650;
-    const start = performance.now();
+    // Wait until the dashboard is actually on screen — while the landing
+    // gate is up the reveal would play invisibly behind it.
+    if (!gatePassed) return;
+    // Once per session per tab. A bare flag would stall the StrictMode
+    // remount, so it only skips when this document hasn't started typing.
+    if (
+      window.sessionStorage.getItem("salvus-greet-done") &&
+      !greetStartRef.current
+    )
+      return;
+    if (reduceMotion.current) {
+      window.sessionStorage.setItem("salvus-greet-done", "1");
+      return;
+    }
+    if (!greetStartRef.current) {
+      greetStartRef.current = performance.now();
+      window.sessionStorage.setItem("salvus-greet-done", "1");
+    }
+    // Timestamp-driven reveal (~50ms/char) so cleanup+rerun resumes at
+    // the right character; the caret blinks 5×450ms via CSS, then JS
+    // hides it completely.
+    const start = greetStartRef.current;
+    const typeDone = start + g.length * 50;
+    const caretDone = typeDone + 5 * 450;
     let raf = 0;
+    let hideId = 0;
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / dur);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setGreetTyped(Math.round(g.length * eased));
-      if (t < 1) {
+      if (now < typeDone) {
+        setCaretOn(true);
+        setGreetTyped(Math.min(g.length, Math.floor((now - start) / 50)));
         raf = requestAnimationFrame(step);
+      } else if (now < caretDone) {
+        setGreetTyped(g.length);
+        hideId = window.setTimeout(
+          () => {
+            setCaretOn(false);
+            setGreetTyped(null);
+          },
+          caretDone - now
+        );
       } else {
         setGreetTyped(null);
         setCaretOn(false);
       }
     };
     raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(hideId);
+    };
+  }, [gatePassed]);
 
   // Count-up for reference stats. First paint keeps final values (no
   // hydration/layout jump); the sweep runs once per mount afterwards.
@@ -1021,12 +1054,13 @@ export default function Home() {
   } | null>(null);
   const countedOnce = useRef(false);
   useEffect(() => {
+    if (!gatePassed) return;
     if (countedOnce.current || reduceMotion.current) return;
     countedOnce.current = true;
     const addrTarget = addrCount;
     const readTarget = getAverageReadiness();
     const netTarget = 27.1;
-    const dur = 900;
+    const dur = 2000;
     const start = performance.now();
     let raf = 0;
     const step = (now: number) => {
@@ -1045,7 +1079,7 @@ export default function Home() {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [gatePassed]);
 
   // Exposure Score counts up only when a check completes (synced with the
   // ring's 800ms ease-out), never on page load.

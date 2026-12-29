@@ -40,7 +40,9 @@ html.dark body {
   height: 0.85em;
   margin-left: 3px;
   background: currentColor;
-  animation: cursor-blink 0.9s steps(1) infinite;
+  /* Five deliberate blinks (~450ms each); stays hidden after the fifth,
+     then JS removes it entirely. */
+  animation: cursor-blink 0.45s steps(1) 5 forwards;
 }
 @media (prefers-reduced-motion: reduce) {
   .greet-caret {
