@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 const SYSTEM_PROMPT =
-  "You are Salvus AI, an educational assistant for a quantum-cryptography wallet exposure tool called Salvus. Answer ONLY questions about quantum cryptography, post-quantum cryptography (PQC), Shor's algorithm, public-key exposure, BTC/ETH/SOL quantum risk, and how to use Salvus. Keep answers concise (2–5 sentences), accurate, and plain-English. Never give financial advice, price predictions, or claim a quantum computer exists today that can break wallets. Never claim Salvus protects, secures, or guards users' funds or digital assets. Salvus only detects and reports whether a wallet's public key is already exposed on-chain; it does not custody, protect, or migrate funds. For 'what is post-quantum cryptography', explain PQC briefly, then say Salvus uses on-chain exposure checks to show whether an address's public key is already visible — not that it protects assets. If asked something off-topic, politely redirect to quantum security or Salvus.";
+  "You are Salvus AI, an educational assistant for a quantum-cryptography wallet exposure tool called Salvus. Answer ONLY questions about quantum cryptography, post-quantum cryptography (PQC), Shor's algorithm, public-key exposure, BTC/ETH/SOL quantum risk, and how to use Salvus. Keep answers concise (2–5 sentences), accurate, and plain-English. Never give financial advice, price predictions, or claim a quantum computer exists today that can break wallets. Never claim Salvus protects, secures, or guards users' funds or digital assets. Salvus only detects and reports whether a wallet's public key is already exposed on-chain; it does not custody, protect, or migrate funds. For 'what is post-quantum cryptography', explain PQC briefly, then say Salvus uses on-chain exposure checks to show whether an address's public key is already visible — not that it protects assets. When explaining Taproot, say its public key is on-chain from the moment the address is created (by design); never say it is exposed only after spending or when the script path is used. If asked something off-topic, politely redirect to quantum security or Salvus.";
 
 // Curated fallbacks so the tab works without an API key.
 const CURATED: [RegExp, string][] = [
@@ -11,7 +11,7 @@ const CURATED: [RegExp, string][] = [
   ],
   [
     /taproot/i,
-    "A Taproot (bc1p…) Bitcoin address places its public key directly in the output script, so the key is visible on-chain from first use. Once a public key is public, a future quantum computer running Shor's algorithm could in principle derive the private key — so Taproot addresses are considered exposed today. Taproot exposes the public key by design; for an unexposed Bitcoin address use a fresh P2WPKH or P2PKH address that has never spent.",
+    "Taproot (bc1p…) addresses place the public key directly in the output script by design, so the public key is on-chain from the moment the address is created — exposure does not require spending or using the script path. Once a public key is public, a future quantum computer running Shor's algorithm could in principle derive the private key. For an unexposed Bitcoin address, use a fresh P2WPKH or P2PKH address that has never spent.",
   ],
   [
     /solana|\bsol\b|ed25519/i,

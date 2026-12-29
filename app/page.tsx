@@ -206,7 +206,7 @@ const VERDICT_DOCS = [
 const CHAIN_DOCS = [
   {
     chain: "BTC",
-    note: "Taproot and P2PK expose the key from first use; unspent P2PKH/P2WPKH stay hidden behind a hash.",
+    note: "Taproot and P2PK expose the key from the moment the address is created, by design; unspent P2PKH/P2WPKH stay hidden behind a hash.",
   },
   {
     chain: "ETH",
@@ -289,7 +289,8 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
       if (taproot) {
         return {
           headline: "At Risk",
-          text: "Taproot addresses put the public key directly in the output script, so this address is already exposed.",
+          text:
+          "Taproot (bc1p…) addresses place the public key directly in the output script by design, so the public key is on-chain from the moment the address is created — exposure does not require spending or using the script path.",
           action:
           "Taproot addresses expose the public key by design. If you want an unexposed Bitcoin address today, use a fresh P2WPKH or P2PKH address that has never spent — and avoid spending from it until you intend to migrate.",
         };
@@ -1661,16 +1662,16 @@ export default function Home() {
                     label: "Addresses Checked",
                     value: addrCount.toLocaleString(),
                     custom: null,
-                    delta: true,
-                    deltaText: "4.1% vs prior cycle",
+                    delta: false,
+                    deltaText: "",
                     info: "Addresses scanned in this browser.",
                   },
                   {
                     label: "Quantum Readiness",
                     value: "38.4%",
                     custom: null,
-                    delta: verdict !== "exposed",
-                    deltaText: "1.3% vs prior cycle",
+                    delta: false,
+                    deltaText: "",
                     info: "Reference measure of how prepared major ecosystems are for post-quantum migration.",
                   },
                 ].map((m) => (
@@ -1702,7 +1703,9 @@ export default function Home() {
                         Global Bitcoin Public-Key Exposure (Reference)
                       </p>
                     </div>
-                    <DeltaPill up text="27.4% over last cycle" />
+                    <span className="text-[11px] text-faint">
+                      Reference projection
+                    </span>
                   </div>
                   <TrendChart theme={theme} />
                 </Card>
