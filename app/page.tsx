@@ -163,8 +163,8 @@ const MILESTONES = [
     status: "Projected",
     statusCls: "bg-royal/15 text-royal",
     art: "window",
-    title: "Major chain PQC migration window",
-    body: "The widely cited CRQC timeline — addresses with exposed public keys should migrate before this.",
+    title: "Projected post-quantum migration window",
+    body: "2027 is a projected industry migration window for major chains to adopt post-quantum signatures. It is not a known Q-Day — no cryptographically relevant quantum computer (CRQC) exists today.",
     source: "https://thequantuminsider.com",
   },
   {
@@ -1663,7 +1663,7 @@ export default function Home() {
                     custom: null,
                     delta: true,
                     deltaText: "4.1% vs prior cycle",
-                    info: "Total wallet addresses scanned on Salvus.",
+                    info: "Addresses scanned in this browser.",
                   },
                   {
                     label: "Quantum Readiness",
