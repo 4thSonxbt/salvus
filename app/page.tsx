@@ -2269,11 +2269,24 @@ export default function Home() {
                 <Card key={c.id} className="p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-edge bg-white dark:bg-white/[0.08]">
+                      <span
+                        className={
+                          "flex h-8 w-8 shrink-0 items-center justify-center border border-edge bg-white dark:bg-white/[0.08]" +
+                          // SVG logos carry their own exact brand corners —
+                          // never clip them with CSS radius.
+                          (c.logo.endsWith(".svg")
+                            ? ""
+                            : " overflow-hidden rounded-lg")
+                        }
+                      >
                         <img
                           src={c.logo}
                           alt=""
-                          className="h-6 w-6 object-contain"
+                          className={
+                            c.logo.endsWith(".svg")
+                              ? "h-7 w-7"
+                              : "h-6 w-6 object-contain"
+                          }
                         />
                       </span>
                       <span className="rounded-md border border-edge bg-pill px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-fg">

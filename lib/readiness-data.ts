@@ -88,7 +88,7 @@ export const READINESS: ChainReadiness[] = [
   },
   {
     id: "base",
-    logo: "/logos/base.png",
+    logo: "/logos/base.svg",
     name: "Base",
     ticker: "BASE",
     category: "L2",
