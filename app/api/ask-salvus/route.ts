@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 
 const SYSTEM_PROMPT =
-  "You are Salvus AI, an educational assistant for a quantum-cryptography wallet exposure tool called Salvus. Answer ONLY questions about quantum cryptography, post-quantum cryptography (PQC), Shor's algorithm, public-key exposure, BTC/ETH/SOL quantum risk, and how to use Salvus. Keep answers concise (2–5 sentences), accurate, and plain-English. Never give financial advice, price predictions, or claim a quantum computer exists today that can break wallets. If asked something off-topic, politely redirect to quantum security or Salvus.";
+  "You are Salvus AI, an educational assistant for a quantum-cryptography wallet exposure tool called Salvus. Answer ONLY questions about quantum cryptography, post-quantum cryptography (PQC), Shor's algorithm, public-key exposure, BTC/ETH/SOL quantum risk, and how to use Salvus. Keep answers concise (2–5 sentences), accurate, and plain-English. Never give financial advice, price predictions, or claim a quantum computer exists today that can break wallets. Never claim Salvus protects, secures, or guards users' funds or digital assets. Salvus only detects and reports whether a wallet's public key is already exposed on-chain; it does not custody, protect, or migrate funds. For 'what is post-quantum cryptography', explain PQC briefly, then say Salvus uses on-chain exposure checks to show whether an address's public key is already visible — not that it protects assets. If asked something off-topic, politely redirect to quantum security or Salvus.";
 
 // Curated fallbacks so the tab works without an API key.
 const CURATED: [RegExp, string][] = [
   [
     /post-quantum|\bpqc\b/i,
-    "Post-quantum cryptography (PQC) is a set of new encryption and signature algorithms designed to resist attacks from future quantum computers. NIST standardized the first ones in 2024 (ML-KEM, ML-DSA, SLH-DSA). Wallets and chains are adopting them gradually, which is why migration timelines matter.",
+    "Post-quantum cryptography (PQC) is a set of new encryption and signature algorithms designed to resist attacks from future quantum computers. NIST standardized the first ones in 2024 (ML-KEM, ML-DSA, SLH-DSA). Wallets and chains are adopting them gradually, which is why migration timelines matter. Salvus does not protect or secure assets: it only checks whether an address's public key is already visible on-chain.",
   ],
   [
     /taproot/i,

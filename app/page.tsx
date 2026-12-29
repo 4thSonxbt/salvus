@@ -1115,7 +1115,7 @@ export default function Home() {
     verdict === "exposed"
       ? { cls: "bg-danger", text: "Latest address: exposed" }
       : verdict === "safe_for_now"
-        ? { cls: "bg-safe", text: "Latest address: protected" }
+        ? { cls: "bg-safe", text: "Latest address: no key exposed" }
         : verdict === "no_private_key"
           ? { cls: "bg-faint", text: "Latest address: contract / no key" }
           : verdict === "unknown"
@@ -1761,7 +1761,7 @@ export default function Home() {
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span className="h-1.5 w-1.5 rounded-full bg-pill ring-1 ring-inset ring-edge" />
-                      Protected
+                      No key exposed
                     </span>
                   </div>
                 </Card>
@@ -2066,9 +2066,10 @@ export default function Home() {
                     (secp256k1) and Solana uses Ed25519. A sufficiently powerful
                     quantum computer running Shor&apos;s algorithm could derive a
                     private key from a public key. Before that key is ever
-                    revealed on-chain, your address is protected by hashing.
-                    Once the public key appears on-chain, the address is
-                    permanently exposed to future quantum key recovery.
+                    revealed on-chain, only its hash is visible, so a quantum
+                    attacker has nothing to target. Once the public key appears
+                    on-chain, the address is permanently exposed to future
+                    quantum key recovery.
                   </p>
                   <svg
                     viewBox="0 0 640 72"
