@@ -27,15 +27,29 @@ async function fetchJson(url: string): Promise<unknown> {
   }
 }
 
+// Basic format plausibility: skip Blockstream entirely for impossible
+// strings (bad checksums still rely on Blockstream's 400 rejection).
+function plausibleBtcAddress(addr: string): boolean {
+  if (addr.startsWith("bc1")) {
+    return (
+      /^bc1[ac-hj-np-z02-9]{6,}$/.test(addr) &&
+      addr.length >= 14 &&
+      addr.length <= 90
+    );
+  }
+  return /^[13][a-km-zA-HJ-NP-Z1-9]{24,33}$/.test(addr);
+}
+
 export async function checkBitcoinSpent(address: string): Promise<boolean | null> {
+  if (!plausibleBtcAddress(address)) return null;
   const data = (await fetchJson(
     `https://blockstream.info/api/address/${encodeURIComponent(address)}`
   )) as { chain_stats?: { spent_txo_count?: number } } | null;
-  try {
-    return (data?.chain_stats?.spent_txo_count ?? 0) > 0;
-  } catch {
-    return null;
-  }
+  // Fail-safe: fetch failure, non-200, unparseable body, or a Blockstream
+  // error object must yield null ("couldn't verify"), never false ("safe").
+  const count = data?.chain_stats?.spent_txo_count;
+  if (typeof count !== "number") return null;
+  return count > 0;
 }
 
 const ETH_RPC_URL = "https://ethereum-rpc.publicnode.com";

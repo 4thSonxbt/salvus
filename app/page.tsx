@@ -199,7 +199,7 @@ const VERDICT_DOCS = [
   {
     dot: "#F59E0B",
     name: "Couldn't verify",
-    body: "The lookup could not confirm exposure. Never treated as safe; verify manually or try again.",
+    body: "The lookup could not confirm exposure. Salvus never guesses safe — if it cannot verify an address, it says so; verify manually or try again.",
   },
 ];
 

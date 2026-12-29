@@ -38,5 +38,18 @@ check("eth account unspent -> safe_for_now", assessRisk("eth", ETH, false), "saf
 check("eth history unknown -> unknown", assessRisk("eth", ETH, null), "unknown");
 check("unknown chain -> unknown", assessRisk("unknown", "garbage", true), "unknown");
 
+// Fail-safe: malformed inputs with unknown history must never read safe.
+check(
+  "btc invalid bech32 + null history -> unknown",
+  assessRisk("btc", "bc1qnotavalidaddress", null),
+  "unknown",
+);
+check(
+  "btc invalid legacy checksum + null history -> unknown",
+  assessRisk("btc", "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNz", null),
+  "unknown",
+);
+check("detectChain short eth -> unknown", detectChain("0x1234"), "unknown");
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed === 0 ? 0 : 1;
