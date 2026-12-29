@@ -827,6 +827,8 @@ export default function Home() {
   const [gatePassed, setGatePassed] = useState<boolean | null>(null);
   const [gateTermsOpen, setGateTermsOpen] = useState(false);
   const [news, setNews] = useState<NewsItem[]>([]);
+  const [newsUpdatedAt, setNewsUpdatedAt] = useState<string | null>(null);
+  const [newsBusy, setNewsBusy] = useState(false);
   const [newsError, setNewsError] = useState(false);
   const [messages, setMessages] = useState<
     { role: "user" | "salvus"; text: string }[]
@@ -913,17 +915,42 @@ export default function Home() {
   // Live news for the Quantum Calendar tab.
   async function loadNews() {
     setNewsError(false);
+    setNewsBusy(true);
     try {
-      const res = await fetch("/api/quantum-news");
+      const res = await fetch("/api/quantum-news", { cache: "no-store" });
       const data = await res.json();
-      setNews(Array.isArray(data) ? data : []);
+      // Replace the list wholesale so old headlines clear path for new ones.
+      if (Array.isArray(data)) {
+        setNews(data);
+        setNewsUpdatedAt(
+          new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        );
+      }
     } catch {
       setNewsError(true);
+    } finally {
+      setNewsBusy(false);
     }
   }
   useEffect(() => {
     if (view === "calendar") loadNews();
   }, [view]);
+  // Auto-refresh every 5 minutes while the app is open, plus whenever the
+  // browser tab becomes visible again.
+  useEffect(() => {
+    const id = window.setInterval(() => loadNews(), 300_000);
+    function onVisible() {
+      if (document.visibilityState === "visible") loadNews();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
 
   // Time-aware greeting, computed on mount (client only).
   const [greeting, setGreeting] = useState("Good day");
@@ -1891,9 +1918,22 @@ export default function Home() {
                   <p className="text-sm font-semibold text-fg">
                     Live Quantum &amp; Crypto News
                   </p>
-                  <span className="text-[11px] text-faint">
-                    Updated hourly · external sources
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-faint">
+                      {newsUpdatedAt ? `Updated ${newsUpdatedAt}` : "External sources"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={loadNews}
+                      aria-label="Refresh news"
+                      className="focus-ring rounded-lg p-1 text-faint transition hover:text-fg"
+                    >
+                      <Icon
+                        d={icons.refresh}
+                        className={`h-3.5 w-3.5 ${newsBusy ? "animate-spin" : ""}`}
+                      />
+                    </button>
+                  </div>
                 </div>
                 {newsError ? (
                   <button
