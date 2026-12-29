@@ -17,6 +17,8 @@ export interface ChainReadiness {
   timeline: string;
   sources: { label: string; url: string }[];
   lastReviewed: string;
+  // Local path under public/ to the official chain logo.
+  logo: string;
 }
 
 // Curated reference scores. The average of these nine scores is 38.4,
@@ -25,6 +27,7 @@ export interface ChainReadiness {
 export const READINESS: ChainReadiness[] = [
   {
     id: "bitcoin",
+    logo: "/logos/bitcoin.png",
     name: "Bitcoin",
     ticker: "BTC",
     category: "L1",
@@ -45,6 +48,7 @@ export const READINESS: ChainReadiness[] = [
   },
   {
     id: "ethereum",
+    logo: "/logos/ethereum.png",
     name: "Ethereum",
     ticker: "ETH",
     category: "L1",
@@ -67,6 +71,7 @@ export const READINESS: ChainReadiness[] = [
   },
   {
     id: "solana",
+    logo: "/logos/solana.png",
     name: "Solana",
     ticker: "SOL",
     category: "L1",
@@ -83,6 +88,7 @@ export const READINESS: ChainReadiness[] = [
   },
   {
     id: "base",
+    logo: "/logos/base.png",
     name: "Base",
     ticker: "BASE",
     category: "L2",
@@ -99,6 +105,7 @@ export const READINESS: ChainReadiness[] = [
   },
   {
     id: "arbitrum",
+    logo: "/logos/arbitrum.jpg",
     name: "Arbitrum",
     ticker: "ARB",
     category: "L2",
@@ -117,6 +124,7 @@ export const READINESS: ChainReadiness[] = [
   },
   {
     id: "optimism",
+    logo: "/logos/optimism.png",
     name: "Optimism",
     ticker: "OP",
     category: "L2",
@@ -135,6 +143,7 @@ export const READINESS: ChainReadiness[] = [
   },
   {
     id: "polygon",
+    logo: "/logos/polygon.png",
     name: "Polygon",
     ticker: "POL",
     category: "L2",
@@ -151,6 +160,7 @@ export const READINESS: ChainReadiness[] = [
   },
   {
     id: "fhenix",
+    logo: "/logos/fhenix-light.svg",
     name: "Fhenix",
     ticker: "FHE",
     category: "PQC-native",
@@ -169,6 +179,7 @@ export const READINESS: ChainReadiness[] = [
   },
   {
     id: "qanplatform",
+    logo: "/logos/qanplatform.png",
     name: "QANplatform",
     ticker: "QAN",
     category: "PQC-native",

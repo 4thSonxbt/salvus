@@ -428,145 +428,6 @@ function CoinMark({ chain, size = 16 }: { chain: string; size?: number }) {
   if (c === "bitcoin") c = "btc";
   if (c === "ethereum") c = "eth";
   if (c === "solana") c = "sol";
-  if (c === "base") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <circle cx="12" cy="12" r="12" fill="#0052FF" />
-        <path
-          d="M6.5 15a5.5 5.5 0 0 1 11 0"
-          stroke="#fff"
-          strokeWidth="2.2"
-          fill="none"
-          strokeLinecap="round"
-        />
-        <path
-          d="M6.5 15v3M17.5 15v3"
-          stroke="#fff"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
-  if (c === "arbitrum") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <path d="M12 1.5l9 5.2v10.6l-9 5.2-9-5.2V6.7l9-5.2z" fill="#213147" />
-        <path d="M10.2 7.2l3.6 2v5.6l-3.6 2V7.2z" fill="#12AAFF" />
-      </svg>
-    );
-  }
-  if (c === "optimism") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <circle cx="12" cy="12" r="12" fill="#FF0420" />
-        <text
-          x="12"
-          y="15.6"
-          textAnchor="middle"
-          fontSize="9.5"
-          fontWeight="800"
-          fill="#fff"
-          fontFamily="inherit"
-        >
-          OP
-        </text>
-      </svg>
-    );
-  }
-  if (c === "polygon") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <rect x="0" y="0" width="24" height="24" rx="6" fill="#8247E5" />
-        <circle
-          cx="9.4"
-          cy="12"
-          r="3.1"
-          stroke="#fff"
-          strokeWidth="1.7"
-          fill="none"
-        />
-        <circle
-          cx="14.6"
-          cy="12"
-          r="3.1"
-          stroke="#fff"
-          strokeWidth="1.7"
-          fill="none"
-        />
-      </svg>
-    );
-  }
-  if (c === "fhenix") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <rect x="0" y="0" width="24" height="24" rx="6" fill="#0B1220" />
-        <path
-          d="M7.5 7.5h9M7.5 12h9M7.5 16.5h9M7.5 7.5v9M12 7.5v9M16.5 7.5v9"
-          stroke="#2DD4BF"
-          strokeWidth="1.3"
-          opacity="0.85"
-        />
-      </svg>
-    );
-  }
-  if (c === "qanplatform") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <circle cx="12" cy="12" r="12" fill="#1E293B" />
-        <circle
-          cx="11"
-          cy="11"
-          r="4.4"
-          stroke="#94A3B8"
-          strokeWidth="2"
-          fill="none"
-        />
-        <path
-          d="M14.2 14.2l3.6 3.6"
-          stroke="#94A3B8"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
   if (c === "btc") {
     return (
       <svg
@@ -2304,8 +2165,12 @@ export default function Home() {
                 <Card key={c.id} className="p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-edge bg-pill">
-                        <CoinMark chain={c.id} size={20} />
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-edge bg-white dark:bg-white/[0.08]">
+                        <img
+                          src={c.logo}
+                          alt=""
+                          className="h-6 w-6 object-contain"
+                        />
                       </span>
                       <span className="rounded-md border border-edge bg-pill px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-fg">
                         {c.category}
