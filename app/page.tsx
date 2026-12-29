@@ -1081,6 +1081,29 @@ export default function Home() {
     return () => cancelAnimationFrame(raf);
   }, [gatePassed]);
 
+  // Readiness Index entrance sweep: scores and bars count up from 0 each
+  // time the tab is opened. Theme toggles and Refresh Salvus don't change
+  // `view`, so the sweep never re-triggers from those.
+  const [readinessProg, setReadinessProg] = useState(0);
+  useEffect(() => {
+    if (view !== "readiness") return;
+    if (reduceMotion.current) {
+      setReadinessProg(1);
+      return;
+    }
+    const dur = 1600;
+    const start = performance.now();
+    let raf = 0;
+    setReadinessProg(0);
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / dur);
+      setReadinessProg(t);
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [view]);
+
   // Exposure Score counts up only when a check completes (synced with the
   // ring's 800ms ease-out), never on page load.
   const [scoreAnim, setScoreAnim] = useState<number | null>(null);
@@ -2299,6 +2322,9 @@ export default function Home() {
                     : c.status === "Inherits Ethereum"
                       ? "#64748B"
                       : "#F59E0B";
+              // Cubic ease-out shared by the score readout and the bar
+              // fill so the number and the bar land together.
+              const eased = 1 - Math.pow(1 - readinessProg, 3);
               return (
                 <Card key={c.id} className="p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2338,14 +2364,17 @@ export default function Home() {
                     </span>
                   </div>
                   <div className="mt-3 flex items-center gap-3">
-                    <span className="w-10 shrink-0 text-right text-sm font-semibold tabular-nums text-fg">
-                      {c.score}
+                    <span className="w-11 shrink-0 text-right text-sm font-semibold tabular-nums text-fg">
+                      {Math.round(c.score * eased)}
+                      <span className="ml-px text-[10px] font-normal text-faint">
+                        %
+                      </span>
                     </span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-pill">
                       <div
                         className="h-full rounded-full"
                         style={{
-                          width: `${c.score}%`,
+                          width: `${eased * c.score}%`,
                           backgroundColor: barColor,
                         }}
                       />
