@@ -44,6 +44,19 @@ function Icon({
 }
 
 const icons = {
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </>
+  ),
+  bars: (
+    <>
+      <path d="M5 20v-9" />
+      <path d="M12 20V4" />
+      <path d="M19 20v-6" />
+    </>
+  ),
   refresh: (
     <>
       <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
@@ -426,7 +439,7 @@ function InfoHint({ label, text }: { label: string; text: string }) {
       {open && (
         <span
           role="tooltip"
-          className="absolute left-1/2 top-full z-50 mt-2 w-max max-w-[280px] -translate-x-1/2 rounded-xl border border-[#E2E8F0] bg-white p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-[#334155] shadow-[0_4px_16px_rgba(15,23,42,0.1)] dark:border-[#232730] dark:bg-[#171A21] dark:text-[#CBD5E1]"
+          className="absolute left-1/2 top-full z-50 mt-2 w-max max-w-[280px] -translate-x-1/2 rounded-xl border border-[#E2E8F0] bg-white p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-[#334155] shadow-[0_4px_16px_rgba(15,23,42,0.1)]"
         >
           {text}
         </span>
@@ -602,7 +615,7 @@ function MilestoneArt({ kind }: { kind: string }) {
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-royal dark:text-[#A1A1AA]">
+    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-royal">
       {children}
     </p>
   );
@@ -631,7 +644,7 @@ function Card({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-[#E2E8F0] bg-card shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-white/[0.09] dark:bg-white/[0.04] dark:backdrop-blur-[16px] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_16px_rgba(0,0,0,0.4)] ${className}`}
+      className={`rounded-2xl border border-[#E2E8F0] bg-card shadow-[0_2px_10px_rgba(15,23,42,0.03)] ${className}`}
     >
       {children}
     </div>
@@ -649,7 +662,7 @@ function PillButton({
     <button
       type="button"
       onClick={onClick}
-      className="focus-ring inline-flex items-center gap-1.5 rounded-full border-[#E2E8F0] bg-white px-3 py-1.5 text-sm font-light text-[#475569] dark:border-[#232730] dark:bg-[#171A21] dark:text-[#94A3B8] transition-colors hover:border-edge hover:text-fg"
+      className="focus-ring inline-flex items-center gap-1.5 rounded-full border-[#E2E8F0] bg-white px-3 py-1.5 text-sm font-light text-[#475569] transition-colors hover:border-edge hover:text-fg"
     >
       {children}
     </button>
@@ -851,7 +864,7 @@ function TrendChart({ theme = "light" }: { theme?: Theme }) {
         <circle cx={last[0]} cy={last[1]} r="4" fill="#1D4ED8" stroke="rgb(var(--card))" strokeWidth="2" />
       </svg>
       {/* floating tooltip */}
-      <div className="absolute right-6 top-4 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 shadow-[0_2px_8px_rgba(15,23,42,0.08)] dark:border-[#232730] dark:bg-[#171A21]">
+      <div className="absolute right-6 top-4 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 shadow-[0_2px_8px_rgba(15,23,42,0.08)]">
         <p className="text-[11px] text-faint">2027</p>
         <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold">
           <span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden="true" />
@@ -892,7 +905,6 @@ export default function Home() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [spinning, setSpinning] = useState(false);
-  const [theme, setTheme] = useState<Theme>("light");
   // Landing gate: null = undetermined (first paint), false = show gate.
   const [gatePassed, setGatePassed] = useState<boolean | null>(null);
   const [gateTermsOpen, setGateTermsOpen] = useState(false);
@@ -1158,6 +1170,42 @@ export default function Home() {
   // Exposure Score counts up only when a check completes (synced with the
   // ring's 800ms ease-out), never on page load.
   const [scoreAnim, setScoreAnim] = useState<number | null>(null);
+
+  const [activeMetric, setActiveMetric] = useState<string | null>(null);
+  const [metricFading, setMetricFading] = useState(false);
+  const metricHideTimer = useRef<number | null>(null);
+  const metricFadeTimer = useRef<number | null>(null);
+
+  // KPI card highlight: 5s visible, then a ~700ms fade back to default.
+  function toggleMetric(id: string) {
+    if (metricHideTimer.current) window.clearTimeout(metricHideTimer.current);
+    if (metricFadeTimer.current) window.clearTimeout(metricFadeTimer.current);
+    if (activeMetric === id) {
+      setMetricFading(true);
+      metricFadeTimer.current = window.setTimeout(() => {
+        setActiveMetric(null);
+        setMetricFading(false);
+      }, 700);
+      return;
+    }
+    setActiveMetric(id);
+    setMetricFading(false);
+    metricHideTimer.current = window.setTimeout(() => {
+      setMetricFading(true);
+      metricFadeTimer.current = window.setTimeout(() => {
+        setActiveMetric(null);
+        setMetricFading(false);
+      }, 700);
+    }, 5000);
+  }
+
+  useEffect(
+    () => () => {
+      if (metricHideTimer.current) window.clearTimeout(metricHideTimer.current);
+      if (metricFadeTimer.current) window.clearTimeout(metricFadeTimer.current);
+    },
+    []
+  );
   const prevVerdict = useRef<Verdict | null>(null);
   useEffect(() => {
     const previous = prevVerdict.current;
@@ -1203,14 +1251,6 @@ export default function Home() {
     setGatePassed(true);
   }
 
-  // Theme preference, persisted. Light is the default.
-  useEffect(() => {
-    if (window.localStorage.getItem("salvus-theme") === "dark") setTheme("dark");
-  }, []);
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark");
-    window.localStorage.setItem("salvus-theme", theme);
-  }, [theme]);
 
   // Addresses-checked counter, persisted (baseline 1,340).
   useEffect(() => {
@@ -1479,7 +1519,7 @@ export default function Home() {
     <div className="flex min-h-screen text-fg">
       {/* ---------- Sidebar ---------- */}
       <aside
-        className={`fixed inset-y-0 left-0 z-20 hidden flex-col border-r border-edge bg-panel py-5 shadow-[4px_0_24px_rgba(15,23,42,0.05)] transition-[width] duration-200 ease-in-out dark:border-r-white/10 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:shadow-[4px_0_24px_rgba(0,0,0,0.4)] overflow-hidden lg:flex ${
+        className={`fixed inset-y-0 left-0 z-20 hidden flex-col border-r border-edge bg-panel py-5 shadow-[4px_0_24px_rgba(15,23,42,0.05)] transition-[width] duration-200 ease-in-out overflow-hidden lg:flex ${
           collapsed ? "w-16 items-center px-2" : "w-60 px-4"
         }`}
       >
@@ -1497,7 +1537,7 @@ export default function Home() {
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="focus-ring rounded-lg p-1.5 text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-fg dark:text-[#94A3B8] dark:hover:bg-[#1C1F26]"
+            className="focus-ring rounded-lg p-1.5 text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-fg"
           >
             <Icon
               d={collapsed ? icons.chevronsRight : icons.chevronsLeft}
@@ -1522,8 +1562,8 @@ export default function Home() {
                 collapsed ? "justify-center px-0 py-3" : "gap-3 px-3 py-3"
               } ${
                 view === item.id
-                  ? "border border-[#E2E8F0] bg-white font-semibold text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-[#232730] dark:bg-[#171A21]"
-                  : "font-medium text-[#334155] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1A1D24]"
+                  ? "border border-[#E2E8F0] bg-white font-semibold text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+                  : "font-medium text-[#334155] hover:bg-[#F1F5F9]"
               }`}
             >
               {view === item.id && (
@@ -1535,7 +1575,7 @@ export default function Home() {
               <Icon
                 d={item.icon}
                 className={`h-[18px] w-[18px] shrink-0 ${
-                  view === item.id ? "text-royal" : "text-[#475569] dark:text-[#94A3B8]"
+                  view === item.id ? "text-royal" : "text-[#475569]"
                 }`}
               />
               <SideLabel collapsed={collapsed}>{item.label}</SideLabel>
@@ -1546,20 +1586,20 @@ export default function Home() {
             onClick={resetSalvus}
             title="Refresh Salvus"
             aria-label="Refresh Salvus"
-            className={`focus-ring flex items-center rounded-xl text-[15px] font-medium tracking-tight text-[#334155] dark:text-[#94A3B8] transition-colors hover:bg-[#F1F5F9] dark:hover:bg-[#1A1D24] hover:text-fg ${
+            className={`focus-ring flex items-center rounded-xl text-[15px] font-medium tracking-tight text-[#334155] transition-colors hover:bg-[#F1F5F9] hover:text-fg ${
               collapsed ? "justify-center px-0 py-3" : "gap-3 px-3 py-3"
             }`}
           >
             <Icon
               d={icons.refresh}
-              className={`h-[18px] w-[18px] shrink-0 text-[#475569] dark:text-[#94A3B8] ${spinning ? "animate-spin" : ""}`}
+              className={`h-[18px] w-[18px] shrink-0 text-[#475569] ${spinning ? "animate-spin" : ""}`}
             />
             <SideLabel collapsed={collapsed}>Refresh Salvus</SideLabel>
           </button>
         </nav>
 
         <div className="mt-auto flex w-full flex-col items-center">
-          <div className="mb-1 flex w-full flex-col gap-1 border-t border-[#E5EAF2] pt-3 dark:border-[#232730]">
+          <div className="mb-1 flex w-full flex-col gap-1 border-t border-[#E5EAF2] pt-3">
             {(["Help Center", "Documentation"] as const).map((label, i) => (
               <button
                 key={label}
@@ -1570,7 +1610,7 @@ export default function Home() {
                 className={`focus-ring flex items-center rounded-lg py-1.5 text-left text-[13px] hover:bg-active/50 hover:text-fg ${
                   (i === 0 && view === "help") || (i === 1 && view === "docs")
                     ? "font-medium text-fg"
-                    : "text-[#475569] dark:text-[#94A3B8]"
+                    : "text-[#475569]"
                 } ${collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"}`}
               >
                 <Icon d={i === 0 ? icons.help : icons.docs} className="h-4 w-4 shrink-0" />
@@ -1579,45 +1619,10 @@ export default function Home() {
             ))}
             <button
               type="button"
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              aria-pressed={theme === "dark"}
-              className={`focus-ring flex items-center rounded-lg py-1.5 text-left text-[13px] text-[#475569] dark:text-[#94A3B8] hover:bg-active/50 hover:text-fg ${
-                collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
-              }`}
-            >
-              <Icon
-                d={theme === "dark" ? icons.moon : icons.sun}
-                className="h-4 w-4 shrink-0"
-              />
-              <span
-                className={
-                  "flex items-center gap-2.5 overflow-hidden transition-opacity duration-200 " +
-                  (collapsed ? "w-0 opacity-0" : "flex-1 opacity-100 delay-150")
-                }
-              >
-                <span className="flex-1 whitespace-nowrap">
-                  {theme === "dark" ? "Dark mode" : "Light mode"}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
-                    theme === "dark" ? "bg-royal" : "bg-[#E2E8F0]"
-                  }`}
-                >
-                  <span
-                    className={`absolute h-3 w-3 rounded-full bg-white transition-transform ${
-                      theme === "dark" ? "translate-x-3.5" : "translate-x-0.5"
-                    }`}
-                  />
-                </span>
-              </span>
-            </button>
-            <button
-              type="button"
               onClick={exitToGate}
               title="Exit to landing"
               aria-label="Exit to landing"
-              className={`focus-ring flex items-center rounded-lg py-1.5 text-left text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg dark:text-[#94A3B8] ${
+              className={`focus-ring flex items-center rounded-lg py-1.5 text-left text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg ${
                 collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
               }`}
             >
@@ -1630,7 +1635,7 @@ export default function Home() {
             href="https://x.com/4thsonxbt"
             target="_blank"
             rel="noopener noreferrer"
-            className={`focus-ring mt-3 flex w-full items-center rounded-lg border-t border-[#E5EAF2] py-1.5 pt-3 text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg dark:border-[#22252D] dark:text-[#94A3B8] ${
+            className={`focus-ring mt-3 flex w-full items-center rounded-lg border-t border-[#E5EAF2] py-1.5 pt-3 text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg ${
               collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
             }`}
           >
@@ -1655,7 +1660,7 @@ export default function Home() {
             onClick={() => setMobileDrawerOpen(false)}
             aria-hidden="true"
           />
-          <aside className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-y-auto border-r border-edge bg-panel px-4 py-5 shadow-[4px_0_24px_rgba(15,23,42,0.12)] dark:border-r-white/10 dark:bg-panel dark:shadow-[4px_0_24px_rgba(0,0,0,0.5)] lg:hidden">
+          <aside className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-y-auto border-r border-edge bg-panel px-4 py-5 shadow-[4px_0_24px_rgba(15,23,42,0.12)] lg:hidden">
             <div className="mb-5 flex items-center justify-between px-2">
               <span className="text-[20px] font-bold uppercase tracking-[-0.02em] text-fg">
                 Salvus
@@ -1664,7 +1669,7 @@ export default function Home() {
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
                 aria-label="Close menu"
-                className="focus-ring rounded-lg p-1.5 text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-fg dark:text-[#94A3B8] dark:hover:bg-[#1C1F26]"
+                className="focus-ring rounded-lg p-1.5 text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-fg"
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
@@ -1686,14 +1691,14 @@ export default function Home() {
                   }}
                   className={`focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] tracking-tight transition-colors ${
                     view === item.id
-                      ? "border border-[#E2E8F0] bg-white font-semibold text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-[#232730] dark:bg-[#171A21]"
-                      : "font-medium text-[#334155] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1A1D24]"
+                      ? "border border-[#E2E8F0] bg-white font-semibold text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+                      : "font-medium text-[#334155] hover:bg-[#F1F5F9]"
                   }`}
                 >
                   <Icon
                     d={item.icon}
                     className={`h-[18px] w-[18px] shrink-0 ${
-                      view === item.id ? "text-royal" : "text-[#475569] dark:text-[#94A3B8]"
+                      view === item.id ? "text-royal" : "text-[#475569]"
                     }`}
                   />
                   {item.label}
@@ -1705,18 +1710,18 @@ export default function Home() {
                   resetSalvus();
                   setMobileDrawerOpen(false);
                 }}
-                className="focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium tracking-tight text-[#334155] dark:text-[#94A3B8] transition-colors hover:bg-[#F1F5F9] dark:hover:bg-[#1A1D24] hover:text-fg"
+                className="focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium tracking-tight text-[#334155] transition-colors hover:bg-[#F1F5F9] hover:text-fg"
               >
                 <Icon
                   d={icons.refresh}
-                  className={`h-[18px] w-[18px] shrink-0 text-[#475569] dark:text-[#94A3B8] ${spinning ? "animate-spin" : ""}`}
+                  className={`h-[18px] w-[18px] shrink-0 text-[#475569] ${spinning ? "animate-spin" : ""}`}
                 />
                 Refresh Salvus
               </button>
             </nav>
 
             <div className="mt-auto flex w-full flex-col">
-              <div className="mb-1 flex w-full flex-col gap-1 border-t border-[#E5EAF2] pt-3 dark:border-[#232730]">
+              <div className="mb-1 flex w-full flex-col gap-1 border-t border-[#E5EAF2] pt-3">
                 {(["Help Center", "Documentation"] as const).map((label, i) => (
                   <button
                     key={label}
@@ -1728,7 +1733,7 @@ export default function Home() {
                     className={`focus-ring flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-active/50 hover:text-fg ${
                       (i === 0 && view === "help") || (i === 1 && view === "docs")
                         ? "font-medium text-fg"
-                        : "text-[#475569] dark:text-[#94A3B8]"
+                        : "text-[#475569]"
                     }`}
                   >
                     <Icon d={i === 0 ? icons.help : icons.docs} className="h-4 w-4 shrink-0" />
@@ -1737,37 +1742,11 @@ export default function Home() {
                 ))}
                 <button
                   type="button"
-                  onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                  aria-pressed={theme === "dark"}
-                  className="focus-ring flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-[#475569] dark:text-[#94A3B8] hover:bg-active/50 hover:text-fg"
-                >
-                  <Icon
-                    d={theme === "dark" ? icons.moon : icons.sun}
-                    className="h-4 w-4 shrink-0"
-                  />
-                  <span className="flex-1">
-                    {theme === "dark" ? "Dark mode" : "Light mode"}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
-                      theme === "dark" ? "bg-royal" : "bg-[#E2E8F0]"
-                    }`}
-                  >
-                    <span
-                      className={`absolute h-3 w-3 rounded-full bg-white transition-transform ${
-                        theme === "dark" ? "translate-x-3.5" : "translate-x-0.5"
-                      }`}
-                    />
-                  </span>
-                </button>
-                <button
-                  type="button"
                   onClick={() => {
                     exitToGate();
                     setMobileDrawerOpen(false);
                   }}
-                  className="focus-ring flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg dark:text-[#94A3B8]"
+                  className="focus-ring flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg"
                 >
                   <Icon d={icons.arrowLeft} className="h-4 w-4 shrink-0" />
                   Exit
@@ -1778,7 +1757,7 @@ export default function Home() {
                 href="https://x.com/4thsonxbt"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="focus-ring mt-3 flex w-full items-center gap-2.5 rounded-lg border-t border-[#E5EAF2] py-1.5 pt-3 px-2.5 text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg dark:border-[#22252D] dark:text-[#94A3B8]"
+                className="focus-ring mt-3 flex w-full items-center gap-2.5 rounded-lg border-t border-[#E5EAF2] py-1.5 pt-3 px-2.5 text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -1802,7 +1781,7 @@ export default function Home() {
         }`}
       >
         {/* Floating curved sheet: rounded top-left corner over the mist background. */}
-        <div className="sheet-curve flex min-h-0 flex-1 flex-col bg-card dark:bg-white/[0.025] dark:backdrop-blur-xl">
+        <div className="sheet-curve flex min-h-0 flex-1 flex-col bg-card">
         {/* Mobile header */}
         <header className="flex items-center justify-between border-b border-edge px-4 py-3 lg:hidden">
           <div className="flex items-center gap-2">
@@ -1860,7 +1839,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={openQuickCheck}
-                    className="focus-ring rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-royal dark:bg-royal dark:hover:bg-[#3B82F6]"
+                    className="focus-ring rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-royal"
                   >
                     + Quick Check
                   </button>
@@ -1871,7 +1850,7 @@ export default function Home() {
         <button
           type="button"
           onClick={openQuickCheck}
-          className="focus-ring w-full rounded-xl bg-[#090E1A] py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-royal dark:bg-royal dark:hover:bg-[#3B82F6] lg:hidden"
+          className="focus-ring w-full rounded-xl bg-[#090E1A] py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-royal lg:hidden"
         >
           Quick Check a wallet address →
         </button>
@@ -1897,65 +1876,129 @@ export default function Home() {
 
               {/* Row 1: metrics in one card, divided */}
               <Card className="grid grid-cols-1 divide-y divide-edge sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                {[
-                  {
-                    label: "Risk exposure",
-                    value:
-                      scoreAnim !== null
-                        ? `${scoreAnim}%`
-                        : riskDisplay(verdict),
-                    custom: (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-pill px-2.5 py-1 text-[11px] text-faint">
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${statusDot.cls}`}
-                          aria-hidden="true"
-                        />
-                        {statusDot.text}
-                      </span>
-                    ),
-                    delta: true,
-                    deltaText: "",
-                    info: null,
-                  },
-                  {
-                    label: "Addresses Checked",
-                    value: refNums
-                      ? refNums.addr
-                      : addrCount.toLocaleString(),
-                    custom: null,
-                    delta: false,
-                    deltaText: "",
-                    info: "Addresses scanned in this browser.",
-                  },
-                  {
-                    label: "Quantum Readiness",
-                    value: refNums
-                      ? refNums.read
-                      : `${getAverageReadiness()}%`,
-                    custom: null,
-                    delta: false,
-                    deltaText: "",
-                    info: "Reference average readiness across ecosystems in the Salvus Readiness Index (based on public PQC roadmaps).",
-                  },
-                ].map((m) => (
-                  <div key={m.label} className="px-5 py-5">
-                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-[#64748B] dark:text-[#94A3B8]">
-                      {m.label}
-                      {m.info && <InfoHint label={m.label} text={m.info} />}
-                    </p>
-                    <p className="mt-2 text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-fg">
-                      {m.value}
-                    </p>
-                    {(m.custom || m.deltaText) && (
-                      <div className="mt-3">
-                        {m.custom ?? (
-                          <DeltaPill up={m.delta} text={m.deltaText} />
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </Card>
+  {[
+    {
+      id: "risk",
+      label: "Risk exposure",
+      value:
+        scoreAnim !== null
+          ? `${scoreAnim}%`
+          : riskDisplay(verdict),
+      badge: icons.shield,
+      explain:
+        "Shows how exposed the latest checked address is to future quantum attacks. High red = public key already on-chain (At Risk). Low green = not yet exposed (Safe for now). — = no address checked yet.",
+      custom: (
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] transition-colors duration-300 ${
+            activeMetric === "risk" && !metricFading
+              ? "bg-white/20 text-white"
+              : "border border-edge bg-pill text-faint"
+          }`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${statusDot.cls}`}
+            aria-hidden="true"
+          />
+          {statusDot.text}
+        </span>
+      ),
+      delta: true,
+      deltaText: "",
+    },
+    {
+      id: "addr",
+      label: "Addresses Checked",
+      value: refNums ? refNums.addr : addrCount.toLocaleString(),
+      badge: icons.search,
+      explain:
+        "Addresses scanned in this browser. Increments each time you run a Quick Check.",
+      custom: null,
+      delta: false,
+      deltaText: "",
+    },
+    {
+      id: "readiness",
+      label: "Quantum Readiness",
+      value: refNums ? refNums.read : `${getAverageReadiness()}%`,
+      badge: icons.bars,
+      explain:
+        "Reference average readiness across ecosystems in the Salvus Readiness Index (based on public PQC roadmaps).",
+      custom: null,
+      delta: false,
+      deltaText: "",
+    },
+  ].map((m) => {
+    const on = activeMetric === m.id && !metricFading;
+    const lit = activeMetric === m.id;
+    const fadeDur = on ? "250ms" : "700ms";
+    return (
+      <button
+        key={m.id}
+        type="button"
+        onClick={() => toggleMetric(m.id)}
+        aria-pressed={on}
+        className="focus-ring relative w-full overflow-hidden px-5 py-5 text-left"
+      >
+        {/* Active blue highlight (also carries the glow shadow). */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 bg-gradient-to-br from-[#2563EB] via-[#3B82F6] to-[#60A5FA] transition-opacity ${
+            lit ? "opacity-100" : "opacity-0"
+          }`}
+          style={{
+            transitionDuration: fadeDur,
+            transitionTimingFunction: "ease-out",
+            boxShadow: "0 10px 30px rgba(37, 99, 235, 0.30)",
+          }}
+        />
+        <span
+          className={`absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+            on ? "bg-white/20 text-white" : "bg-[#EFF6FF] text-royal"
+          }`}
+          style={{ transitionDuration: fadeDur }}
+        >
+          <Icon d={m.badge} className="h-3.5 w-3.5" strokeWidth={2.2} />
+        </span>
+        <div className="relative">
+          <p
+            className={`pr-10 text-[11px] font-semibold uppercase tracking-[0.09em] transition-colors ${
+              on ? "text-white" : "text-[#64748B]"
+            }`}
+            style={{ transitionDuration: fadeDur }}
+          >
+            {m.label}
+          </p>
+          <p
+            className={`mt-2 text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums transition-colors ${
+              on ? "text-white" : "text-fg"
+            }`}
+            style={{ transitionDuration: fadeDur }}
+          >
+            {m.value}
+          </p>
+          {(m.custom || m.deltaText) && (
+            <div className="mt-3">
+              {m.custom ?? <DeltaPill up={m.delta} text={m.deltaText} />}
+            </div>
+          )}
+          {/* Click-to-reveal explanation, expanding smoothly. */}
+          <div
+            className={`grid transition-[grid-template-rows] ease-out ${
+              on ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+            }`}
+            style={{ transitionDuration: fadeDur }}
+          >
+            <div className="overflow-hidden">
+              <p className="pt-2.5 pr-6 text-xs leading-relaxed text-white/90">
+                {m.explain}
+              </p>
+            </div>
+          </div>
+        </div>
+      </button>
+    );
+  })}
+</Card>
 
               {/* Row 2: chart + ring column */}
               <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -1974,14 +2017,14 @@ export default function Home() {
                       Reference projection
                     </span>
                   </div>
-                  <TrendChart theme={theme} />
+                  <TrendChart theme="light" />
                 </Card>
 
                 <div className="flex flex-col gap-4">
                   <Card className="bleed-tr p-5">
                     <Eyebrow>Quantum Safety</Eyebrow>
                     <div className="mt-4">
-                      <SegmentedGauge verdict={verdict} theme={theme} />
+                      <SegmentedGauge verdict={verdict} theme="light" />
                     </div>
                     <div className="mt-4 flex items-center justify-center gap-5 text-[11px] text-faint">
                       <span
@@ -2112,7 +2155,7 @@ export default function Home() {
                     type="button"
                     onClick={result ? () => setDetailsOpen(true) : undefined}
                     disabled={!result}
-                    className="focus-ring mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border-[#E2E8F0] bg-white px-3 py-2 text-xs font-medium text-fg transition hover:border-royal hover:text-royal disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#E2E8F0] disabled:hover:text-fg dark:border-[#232730] dark:bg-[#171A21]"
+                    className="focus-ring mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border-[#E2E8F0] bg-white px-3 py-2 text-xs font-medium text-fg transition hover:border-royal hover:text-royal disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#E2E8F0] disabled:hover:text-fg"
                   >
                     {result ? (
                       <>
@@ -2310,7 +2353,7 @@ export default function Home() {
                   type="button"
                   onClick={() => sendQuestion(question)}
                   disabled={sending || !question.trim()}
-                  className="focus-ring h-11 rounded-xl bg-ink px-4 text-sm font-semibold text-white transition hover:bg-royal disabled:opacity-50 dark:bg-royal dark:hover:bg-[#3B82F6]"
+                  className="focus-ring h-11 rounded-xl bg-ink px-4 text-sm font-semibold text-white transition hover:bg-royal disabled:opacity-50"
                 >
                   Send
                 </button>
@@ -2394,7 +2437,7 @@ export default function Home() {
                     <div className="flex items-center gap-2">
                       <span
                         className={
-                          "flex h-8 w-8 shrink-0 items-center justify-center border border-edge bg-white dark:bg-white/[0.08]" +
+                          "flex h-8 w-8 shrink-0 items-center justify-center border border-edge bg-white" +
                           // SVG logos carry their own exact brand corners —
                           // never clip them with CSS radius.
                           (c.logo.endsWith(".svg")
@@ -2499,7 +2542,7 @@ export default function Home() {
                 href="https://x.com/4thsonxbt"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="focus-ring mt-5 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-royal dark:bg-royal dark:hover:bg-[#3B82F6]"
+                className="focus-ring mt-5 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-royal"
               >
                 Message on X →
               </a>
@@ -2746,7 +2789,7 @@ export default function Home() {
                       href="https://x.com/4thsonxbt"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="focus-ring inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-royal dark:bg-royal dark:hover:bg-[#3B82F6]"
+                      className="focus-ring inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-royal"
                     >
                       Follow on X →
                     </a>
@@ -2798,7 +2841,7 @@ export default function Home() {
               type="button"
               onClick={() => runCheck(address)}
               disabled={loading}
-              className="focus-ring mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-white shadow-sm transition hover:bg-royal disabled:opacity-70 dark:bg-royal dark:hover:bg-[#3B82F6]"
+              className="focus-ring mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-white shadow-sm transition hover:bg-royal disabled:opacity-70"
             >
               {loading && (
                 <span
@@ -2856,7 +2899,7 @@ export default function Home() {
                 aria-modal="true"
                 aria-label="Check result"
                 onClick={(e) => e.stopPropagation()}
-                className="modal-in max-h-[85vh] w-full max-w-[480px] overflow-y-auto rounded-2xl border border-edge bg-white p-5 shadow-[0_24px_64px_rgba(0,0,0,0.35)] backdrop-blur-xl dark:border-white/10 dark:bg-[#12141B]/95"
+                className="modal-in max-h-[85vh] w-full max-w-[480px] overflow-y-auto rounded-2xl border border-edge bg-white p-5 shadow-[0_24px_64px_rgba(0,0,0,0.35)] backdrop-blur-xl"
               >
                 <div
                   className="flex items-center justify-between rounded-xl px-4 py-3 text-white"
@@ -2920,7 +2963,7 @@ export default function Home() {
                       setDetailsOpen(false);
                       openQuickCheck();
                     }}
-                    className="focus-ring flex-1 rounded-xl bg-ink px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-royal dark:bg-royal dark:hover:bg-[#3B82F6]"
+                    className="focus-ring flex-1 rounded-xl bg-ink px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-royal"
                   >
                     Check another address
                   </button>

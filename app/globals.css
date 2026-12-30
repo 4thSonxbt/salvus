@@ -14,25 +14,6 @@
   --fg: 9 14 26; /* #090E1A */
 }
 
-/* Dark theme: obsidian base + deep fintech blue ambient glow. */
-html.dark {
-  --bg: 8 10 18; /* #080A12 */
-  --panel: 14 16 25;
-  --card: 18 21 31;
-  --edge: 42 47 60;
-  --pill: 26 30 42;
-  --active: 32 37 50;
-  --muted: 148 163 184; /* #94A3B8 */
-  --fg: 248 250 252; /* #F8FAFC */
-}
-
-html.dark body {
-  background:
-    radial-gradient(900px 500px at 20% 0%, rgba(37, 99, 235, 0.2), transparent 70%),
-    radial-gradient(700px 420px at 100% 12%, rgba(56, 189, 248, 0.08), transparent 70%),
-    linear-gradient(180deg, #080a12 0%, #0a0c14 100%);
-}
-
 /* Greeting caret during the one-per-session typewriter reveal. */
 .greet-caret {
   display: inline-block;
@@ -135,45 +116,6 @@ html.dark body {
     radial-gradient(5px 44% at 84% 100%, rgba(37, 99, 235, 0.1) 0%, rgba(37, 99, 235, 0.3) 16%, transparent 75%),
     radial-gradient(1.5px 58% at 91% 100%, rgba(37, 99, 235, 0.2) 0%, rgba(37, 99, 235, 0.5) 16%, transparent 75%);
   background-repeat: no-repeat;
-}
-
-html.dark .sheet-curve {
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 12px 40px rgba(0, 0, 0, 0.5),
-    0 2px 8px rgba(0, 0, 0, 0.35);
-}
-
-/* Soft blue corner bleed inside hero cards (dark mode only). */
-html.dark .bleed-tr {
-  position: relative;
-}
-html.dark .bleed-tr::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(
-    420px 280px at 100% 0%,
-    rgba(37, 99, 235, 0.22),
-    transparent 70%
-  );
-}
-html.dark .bleed-bl {
-  position: relative;
-}
-html.dark .bleed-bl::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(
-    460px 300px at 0% 100%,
-    rgba(29, 78, 216, 0.18),
-    transparent 70%
-  );
 }
 
 body {
