@@ -121,6 +121,8 @@ body {
 
 .font-mono-app {
   font-family: var(--font-doto), ui-monospace, monospace;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 /* Visible keyboard focus on every control */

@@ -550,7 +550,7 @@ function MilestoneArt({ kind }: { kind: string }) {
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-doto text-[11px] uppercase tracking-[0.16em] text-royal">
+    <p className="font-doto text-[13px] font-bold uppercase tracking-[0.04em] text-[#1E40AF]">
       {children}
     </p>
   );
@@ -687,7 +687,7 @@ function TickRing({ verdict }: { verdict: Verdict | null }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
         <Icon d={icons.shield} className="h-5 w-5 text-fg" />
-        <p className="font-doto text-3xl leading-none text-[#090E1A]">
+        <p className="font-doto font-bold text-3xl leading-none text-[#090E1A]">
           {cfg.pct === null ? riskDisplay(verdict) : `${Math.round(animPct)}%`}
         </p>
         <p
@@ -1797,15 +1797,15 @@ export default function Home() {
         </span>
         <div className="relative">
           <p
-            className={`pr-10 font-doto text-[11px] uppercase tracking-[0.16em] transition-colors ${
-              on ? "text-white" : "text-[#64748B]"
+            className={`pr-10 font-doto text-[13px] font-bold uppercase tracking-[0.04em] transition-colors ${
+              on ? "text-white" : "text-[#1E40AF]"
             }`}
             style={{ transitionDuration: fadeDur }}
           >
             {m.label}
           </p>
           <p
-            className={`mt-2 font-doto text-[34px] leading-none tabular-nums transition-colors ${
+            className={`mt-2 font-doto font-bold text-[34px] leading-none tabular-nums transition-colors ${
               on ? "text-white" : "text-fg"
             }`}
             style={{ transitionDuration: fadeDur }}
@@ -1842,7 +1842,7 @@ export default function Home() {
                   <Eyebrow>Network Reference</Eyebrow>
                   <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="font-doto text-[34px] leading-none">
+                      <p className="font-doto font-bold text-[34px] leading-none">
                         {refNums ? refNums.net : "27.1%"}
                       </p>
                       <p className="mt-1.5 text-xs text-faint">
@@ -1930,7 +1930,7 @@ export default function Home() {
                 </Card>
 
                 <Card className="flex flex-col p-5">
-                  <p className="font-doto text-[12px] uppercase tracking-[0.14em] text-fg">Latest Check</p>
+                  <p className="font-doto text-[13px] font-bold uppercase tracking-[0.04em] text-[#1E40AF]">Latest Check</p>
                   <div key={verdict ?? "none"} className="reveal-in mt-3 flex-1">
                     {[
                       {
@@ -1966,7 +1966,7 @@ export default function Home() {
                           </span>
                         ) : (
                           <span
-                            className={`truncate text-right ${row.mono ? "font-mono-app" : ""}`}
+                            className={`truncate text-right ${row.mono ? "font-mono-app text-[14px] text-[#090E1A]" : ""}`}
                             title={row.v}
                           >
                             {row.v}
@@ -2233,7 +2233,7 @@ export default function Home() {
                 key={f}
                 type="button"
                 onClick={() => setReadinessFilter(f)}
-                className={`focus-ring rounded-full px-3 py-1.5 font-doto text-xs ${
+                className={`focus-ring rounded-full px-3 py-1.5 font-doto font-bold text-xs tracking-[0.04em] ${
                   readinessFilter === f
                     ? "bg-active text-royal"
                     : "text-faint"
@@ -2291,7 +2291,7 @@ export default function Home() {
                           }
                         />
                       </span>
-                      <span className="rounded-md border border-edge bg-pill px-2 py-0.5 font-doto text-[10px] uppercase tracking-[0.12em] text-fg">
+                      <span className="rounded-md border border-edge bg-pill px-2 py-0.5 font-doto font-bold text-[11px] uppercase tracking-[0.04em] text-fg">
                         {c.category}
                       </span>
                       <span className="text-sm text-fg">
@@ -2306,7 +2306,7 @@ export default function Home() {
                     </span>
                   </div>
                   <div className="mt-3 flex items-center gap-3">
-                    <span className="w-11 shrink-0 text-right font-doto text-sm tabular-nums text-fg">
+                    <span className="w-11 shrink-0 text-right font-doto font-bold text-sm tracking-[0.04em] tabular-nums text-fg">
                       {Math.round(c.score * eased)}
                       <span className="ml-px text-[10px] font-normal text-faint">
                         %
@@ -2602,7 +2602,7 @@ export default function Home() {
 
                 {/* 7 — Readiness Index */}
       <Card className="p-5">
-        <p className="font-doto text-[12px] uppercase tracking-[0.14em] text-fg">7 · Readiness Index</p>
+        <p className="font-doto text-[13px] font-bold uppercase tracking-[0.04em] text-[#1E40AF]">7 · Readiness Index</p>
         <p className="mt-2 text-xs leading-relaxed text-faint">
           The Readiness Index in the sidebar is a curated scoreboard of public
           post-quantum migration status across major chains, with per-chain
