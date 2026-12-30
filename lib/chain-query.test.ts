@@ -254,6 +254,31 @@ const MALFORMED_BECH32 = "bc1qnotavalidaddress";
   );
 }
 
+// 12. Contract with activity on Ethereum -> still no_private_key, not exposed.
+{
+  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+    const body = JSON.stringify(init?.body ?? "") as string;
+    if (body.includes("eth_getCode")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ result: "0x6080604052600460" }),
+      };
+    }
+    if (String(_url).includes("ethereum-rpc")) {
+      return { ok: true, status: 200, json: async () => ({ result: "0x12" }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ result: "0x0" }) };
+  }) as typeof fetch;
+  const res = await lookupAddress("0x5555555555555555555555555555555555555555");
+  check("contract detected", res.isContract, true);
+  check(
+    "contract with activity -> no_private_key",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract),
+    "no_private_key",
+  );
+}
+
 globalThis.fetch = realFetch;
 
 console.log(`\n${passed} passed, ${failed} failed`);

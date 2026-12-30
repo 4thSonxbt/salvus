@@ -145,8 +145,9 @@ export async function checkEthereumAccount(address: string): Promise<{
   const allOk = details.every((d) => d.ok);
   const hasSpent = details.some((d) => d.ok && (d.nonce ?? 0) > 0);
   const anyContract = details.some((d) => d.ok && d.isContract);
-  // Preserve contract semantics: contract code with no EOA activity.
-  const isContract = anyContract && !hasSpent;
+  // Preserve the original contract semantics: code present (and not a
+  // delegated EOA) means no private key, even if the contract has transacted.
+  const isContract = anyContract;
   let spent: boolean | null;
   if (hasSpent) spent = true;
   else if (allOk || isContract) spent = false;

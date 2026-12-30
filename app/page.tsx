@@ -679,15 +679,18 @@ function SideLabel({
   );
 }
 
-/* ---------------- Tick ring (48 radial bars) ---------------- */
+/* ---------------- Segmented arch gauge ---------------- */
 
-function TickRing({ verdict, theme }: { verdict: Verdict | null; theme: Theme }) {
+const GAUGE_BLOCKS = 16;
+const GAUGE_SWEEP = 190; // degrees of arch, opening downward
+
+function SegmentedGauge({ verdict, theme }: { verdict: Verdict | null; theme: Theme }) {
   const cfg = RING_CFG[verdict ?? "none"];
-  const TICKS = 48;
   const reduced = usePrefersReducedMotion();
+  const dark = theme === "dark";
   // Null pct (standby / verify / no key) leaves the gauge empty.
   const target = cfg.pct ?? 0;
-  // Sweep the active ticks 0 → target with ease-out, and count the number.
+  // Sweep the filled blocks 0 → target with ease-out, and count the number.
   const [animPct, setAnimPct] = useState(0);
   const animFrom = useRef(0);
   useEffect(() => {
@@ -713,52 +716,72 @@ function TickRing({ verdict, theme }: { verdict: Verdict | null; theme: Theme })
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [target, reduced]);
-  const lit = Math.round((TICKS * animPct) / 100);
-  // Subtle live glow on active ticks: soft in light, stronger in dark.
-  const dark = theme === "dark";
-  // Dark: glowing sky→cobalt gradient ticks; verdicts keep semantic hues.
-  const accent =
-    verdict === "safe_for_now" ? "#10B981" : verdict === "exposed" ? "#EF4444" : null;
-  const glow = dark
-    ? accent
-      ? `drop-shadow(0 0 8px ${accent}8C)`
-      : "drop-shadow(0 0 8px rgba(56,189,248,0.55))"
-    : `drop-shadow(0 0 4px ${cfg.color}40)`;
-  const activeFill = dark ? accent ?? "url(#tick-grad)" : cfg.color;
+  const lit = Math.round((GAUGE_BLOCKS * animPct) / 100);
+  const kind = verdict ?? "none";
+  const blockColor = dark
+    ? {
+        exposed: "#F87171",
+        safe_for_now: "#10B981",
+        no_private_key: "#94A3B8",
+        unknown: "#FBBF24",
+        none: "#38BDF8",
+      }[kind]
+    : cfg.color;
+  const labelColor = dark
+    ? {
+        exposed: "#F87171",
+        safe_for_now: "#10B981",
+        no_private_key: "#94A3B8",
+        unknown: "#F59E0B",
+        none: "#94A3B8",
+      }[kind]
+    : kind === "none"
+      ? "#64748B"
+      : cfg.color;
+  const unfilled = dark ? "rgba(255,255,255,0.08)" : "#EEF2F7";
+  const CX = 120;
+  const CY = 116;
   return (
-    <div className={`relative mx-auto h-44 w-44 ${cfg.glow}`}>
-      <svg viewBox="0 0 176 176" className="h-full w-full">
-        {dark && (
-          <defs>
-            <linearGradient id="tick-grad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#38BDF8" />
-              <stop offset="100%" stopColor="#1D4ED8" />
-            </linearGradient>
-          </defs>
-        )}
-        {Array.from({ length: TICKS }).map((_, i) => (
-          <rect
-            key={i}
-            x="86.75"
-            y="6"
-            width="2.5"
-            height="15"
-            rx="1.25"
-            // Open arc: 250° sweep with the gap centered at the bottom.
-            transform={`rotate(${235 + (i * 250) / (TICKS - 1)} 88 88)`}
-            fill={i < lit ? activeFill : dark ? "rgba(255,255,255,0.10)" : "#DCE5F2"}
-            style={i < lit ? { filter: glow } : undefined}
-            className={`transition-all duration-500 ${i < lit ? "tick-shimmer" : ""}`}
-          />
-        ))}
+    <div className={`relative mx-auto w-full max-w-[300px] ${cfg.glow}`}>
+      <svg viewBox="0 0 240 138" className="h-auto w-full" aria-hidden="true">
+        {Array.from({ length: GAUGE_BLOCKS }).map((_, i) => {
+          // Bottom-left, sweeping clockwise to bottom-right.
+          const angle =
+            -GAUGE_SWEEP / 2 + (i * GAUGE_SWEEP) / (GAUGE_BLOCKS - 1);
+          const isLit = i < lit;
+          // Softer tint on the blocks near the active tip.
+          const tip = lit - 1 - i;
+          return (
+            <rect
+              key={i}
+              x={CX - 5.5}
+              y={CY - 62}
+              width="11"
+              height="27"
+              rx="5.5"
+              transform={`rotate(${angle} ${CX} ${CY})`}
+              fill={isLit ? blockColor : unfilled}
+              fillOpacity={isLit ? (tip === 0 ? 0.45 : tip === 1 ? 0.72 : 1) : 1}
+              style={{
+                transition:
+                  "fill 300ms ease-out, fill-opacity 300ms ease-out",
+              }}
+            />
+          );
+        })}
       </svg>
-      <div className="absolute inset-0 flex -translate-y-[5px] flex-col items-center justify-center gap-1 text-center">
-        <Icon d={icons.shield} className="mb-1 h-5 w-5 text-fg" />
-        <p className="text-sm font-semibold tracking-wide" style={{ color: cfg.color }}>
-          {cfg.label}
+      <div className="pointer-events-none absolute inset-x-0 top-[52%] flex flex-col items-center text-center">
+        <p
+          className="text-4xl font-semibold tracking-tight sm:text-5xl"
+          style={{ color: dark ? "#F8FAFC" : "#090E1A" }}
+        >
+          {cfg.pct === null ? riskDisplay(verdict) : `${Math.round(animPct)}%`}
         </p>
-        <p className="text-[11px] text-faint tabular-nums">
-          {riskDisplay(verdict)}
+        <p
+          className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em]"
+          style={{ color: labelColor }}
+        >
+          {cfg.label}
         </p>
       </div>
     </div>
@@ -1956,7 +1979,10 @@ export default function Home() {
 
                 <div className="flex flex-col gap-4">
                   <Card className="bleed-tr p-5">
-                    <TickRing verdict={verdict} theme={theme} />
+                    <Eyebrow>Quantum Safety</Eyebrow>
+                    <div className="mt-4">
+                      <SegmentedGauge verdict={verdict} theme={theme} />
+                    </div>
                     <div className="mt-4 flex items-center justify-center gap-5 text-[11px] text-faint">
                       <span
                         className={`flex items-center gap-1.5 ${
