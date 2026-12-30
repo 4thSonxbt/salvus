@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
-import { detectChain, assessRisk, getBitcoinAddressType } from "./quantum-risk.ts";
+import {
+  detectChain,
+  assessRisk,
+  getBitcoinAddressType,
+  validateAddressFormat,
+  SPENT_BTC_MIGRATION_ADVICE,
+  SPENT_BTC_EXPLANATION,
+} from "./quantum-risk.ts";
 
 let passed = 0;
 let failed = 0;
@@ -81,6 +88,36 @@ check("upper bc1q with 0 -> btc", detectChain(BTC_UPPER_ZERO), "btc");
 check("upper bc1q with 0 -> p2wpkh", getBitcoinAddressType(BTC_UPPER_ZERO), "p2wpkh");
 check("sol still sol", detectChain("Vote111111111111111111111111111111111111111"), "sol");
 check("sol base58 unaffected", detectChain(SOL), "sol");
+
+
+// Pre-lookup format + checksum validation
+check("validate: malformed bech32 -> invalid", validateAddressFormat("bc1qnotavalidaddress").valid, false);
+check("validate: valid bech32 bc1q -> valid", validateAddressFormat("bc1qy3tchwjf2vtvhdfjdejex972p5yv2d4yv6627t").valid, true);
+check("validate: valid bech32 bc1q -> btc", validateAddressFormat("bc1qy3tchwjf2vtvhdfjdejex972p5yv2d4yv6627t").chain, "btc");
+check("validate: uppercase BC1q -> valid", validateAddressFormat("BC1QY3TCHWJF2VTVHDFJDEJEX972P5YV2D4YV6627T").valid, true);
+check("validate: valid taproot bc1p -> valid", validateAddressFormat("bc1pr4q7rk8gqey3ykx5z5y5quz9x39nxn8szr9eya8wqjgu0n").valid, true);
+check("validate: bad bech32m checksum -> invalid", validateAddressFormat("bc1pr4q7rk8gqey3ykx5z5y5quz9x39nxn8szr9eya8wqjgu0X").valid, false);
+check("validate: mixed case -> invalid", validateAddressFormat("Bc1qy3tchwjf2vtvhdfjdejex972p5yv2d4yv6627t").valid, false);
+check("validate: legacy genesis address -> valid", validateAddressFormat("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa").valid, true);
+check("validate: legacy bad checksum -> invalid", validateAddressFormat("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNz").valid, false);
+check("validate: valid eth -> valid", validateAddressFormat("0x" + "ab".repeat(20)).valid, true);
+check("validate: short eth -> invalid", validateAddressFormat("0x1234").valid, false);
+check("validate: valid sol -> valid", validateAddressFormat("9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM").valid, true);
+check("validate: tron -> valid but unsupported", validateAddressFormat("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t").valid, true);
+check("validate: tron chain", validateAddressFormat("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t").chain, "trx");
+check("validate: garbage -> invalid", validateAddressFormat("!!!not-an-address%%%").valid, false);
+
+// Verdicts through the full assessRisk path with validated addresses
+check("valid bc1q unspent -> safe_for_now", assessRisk("btc", "bc1qy3tchwjf2vtvhdfjdejex972p5yv2d4yv6627t", false), "safe_for_now");
+check("valid bc1q uppercase unspent -> safe_for_now", assessRisk("btc", "BC1QY3TCHWJF2VTVHDFJDEJEX972P5YV2D4YV6627T", false), "safe_for_now");
+check("valid bc1p taproot -> exposed", assessRisk("btc", "bc1pr4q7rk8gqey3ykx5z5y5quz9x39nxn8szr9eya8wqjgu0n", null), "exposed");
+
+// Spent-BTC advice must warn against Taproot and name bc1q / 1...
+check("advice names bc1q", SPENT_BTC_MIGRATION_ADVICE.includes("bc1q"), true);
+check("advice names legacy 1...", SPENT_BTC_MIGRATION_ADVICE.includes("1…"), true);
+check("advice warns against bc1p", SPENT_BTC_MIGRATION_ADVICE.includes("Do not use a new Taproot"), true);
+check("explanation names bc1q", SPENT_BTC_EXPLANATION.includes("bc1q"), true);
+check("explanation warns Taproot unsafe", SPENT_BTC_EXPLANATION.includes("Taproot public keys are visible from creation"), true);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed === 0 ? 0 : 1;

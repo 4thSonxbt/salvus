@@ -1,4 +1,4 @@
-import { detectChain, normalizeBech32 } from "./quantum-risk.ts";
+import { detectChain, normalizeBech32, validateAddressFormat } from "./quantum-risk.ts";
 
 const FETCH_TIMEOUT_MS = 10_000;
 
@@ -26,6 +26,9 @@ export interface LookupResult {
   hasSpent: boolean | null;
   isContract: boolean;
   evmDetails?: EvmDetail[];
+  // True when the address failed format/checksum validation BEFORE any
+  // chain API call. Distinct from hasSpent === null ("couldn't verify").
+  invalid: boolean;
 }
 
 async function fetchJson(url: string): Promise<unknown> {
@@ -174,8 +177,19 @@ export async function checkSolana(address: string): Promise<{ spent: boolean | n
 
 export function lookupAddress(address: string): Promise<LookupResult> {
   const trimmed = address.trim();
+  // Pre-lookup format + checksum gate: invalid input never reaches
+  // Blockstream or PublicNode, and reports the distinct "invalid" state.
+  if (!validateAddressFormat(trimmed).valid) {
+    return Promise.resolve({
+      chain: "unknown",
+      address: trimmed,
+      hasSpent: null,
+      isContract: false,
+      invalid: true,
+    });
+  }
   // Bech32 lookups always use the normalized lowercase form (Blockstream
-  // requires it); mixed-case bech32 is invalid and resolves to unknown.
+  // requires it); mixed-case bech32 is invalid per BIP-173 and never queried.
   let normalized = trimmed;
   if (/^bc1/i.test(trimmed)) {
     const norm = normalizeBech32(trimmed);
@@ -185,6 +199,7 @@ export function lookupAddress(address: string): Promise<LookupResult> {
         address: trimmed,
         hasSpent: null,
         isContract: false,
+        invalid: true,
       });
     }
     normalized = norm;
@@ -197,7 +212,7 @@ export function lookupAddress(address: string): Promise<LookupResult> {
   const promise = (async (): Promise<LookupResult> => {
   if (chain === "btc") {
     const hasSpent = await checkBitcoinSpent(normalized);
-    return { chain, address: normalized, hasSpent, isContract: false };
+    return { chain, address: normalized, hasSpent, isContract: false, invalid: false };
   }
   if (chain === "eth") {
     const { spent, isContract, details } = await checkEthereumAccount(normalized);
@@ -207,17 +222,18 @@ export function lookupAddress(address: string): Promise<LookupResult> {
       hasSpent: spent,
       isContract,
       evmDetails: details,
+      invalid: false,
     };
   }
   if (chain === "trx") {
     // Tron is unsupported: report it as unverifiable rather than guessing.
-    return { chain, address: normalized, hasSpent: null, isContract: false };
+    return { chain, address: normalized, hasSpent: null, isContract: false, invalid: false };
   }
   if (chain === "sol") {
     const { spent } = await checkSolana(normalized);
-    return { chain, address: normalized, hasSpent: spent, isContract: false };
+    return { chain, address: normalized, hasSpent: spent, isContract: false, invalid: false };
   }
-  return { chain: "unknown", address: normalized, hasSpent: null, isContract: false };
+  return { chain: "unknown", address: normalized, hasSpent: null, isContract: false, invalid: false };
 })();
 
   // Only cache definitive results: a failed lookup (hasSpent === null) must

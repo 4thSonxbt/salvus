@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { lookupAddress, type LookupResult } from "../lib/chain-query";
-import { assessRisk, type Verdict } from "../lib/quantum-risk";
+import {
+  assessRisk,
+  SPENT_BTC_EXPLANATION,
+  SPENT_BTC_MIGRATION_ADVICE,
+  INVALID_ADDRESS_REASON,
+  INVALID_ADDRESS_ACTION,
+  type Verdict,
+} from "../lib/quantum-risk";
 import { READINESS, getAverageReadiness } from "../lib/readiness-data";
 
 const HASH_RE = /^#(btc|eth|sol):(.+)$/i;
@@ -224,9 +231,14 @@ const VERDICT_DOCS = [
     body: "The address is a smart contract or PDA — quantum key recovery does not apply.",
   },
   {
-    dot: "#F59E0B",
-    name: "Couldn't verify",
-    body: "The lookup could not confirm exposure — including unsupported chains such as Tron (addresses starting with T, 34 chars). Salvus never guesses safe — if it cannot verify an address, it says so; verify manually or try again.",
+ dot: "#64748B",
+ name: "Invalid address",
+ body: "Rejected before any chain lookup — bad format or checksum (bech32/bech32m checksum, Base58Check, hex length). Salvus never guesses safe on an invalid address.",
+},
+{
+ dot: "#F59E0B",
+ name: "Couldn't verify",
+    body: "The lookup could not confirm exposure — an API/chain failure, or unsupported chains such as Tron (addresses starting with T, 34 chars). Salvus never guesses safe — if it cannot verify an address, it says so; verify manually or try again.",
   },
 ];
 
@@ -289,6 +301,7 @@ const RING_CFG: Record<Verdict | "none", RingCfg> = {
   exposed: { pct: 96, color: "#DC2626", label: "AT RISK", glow: "ring-glow-exposed" },
   no_private_key: { pct: null, color: "#7A7F8A", label: "NO PRIVATE KEY", glow: "" },
   unknown: { pct: null, color: "#F59E0B", label: "VERIFY", glow: "ring-glow-verify" },
+  invalid: { pct: null, color: "#64748B", label: "INVALID", glow: "" },
 };
 
 // The one string every risk-% surface (top card + ring center) renders.
@@ -309,6 +322,12 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
   const taproot =
     res.chain === "btc" && res.address.toLowerCase().startsWith("bc1p");
   switch (verdict) {
+    case "invalid":
+      return {
+        headline: "Invalid address",
+        text: INVALID_ADDRESS_REASON,
+        action: INVALID_ADDRESS_ACTION,
+      };
     case "exposed":
       if (res.chain === "sol") {
         return {
@@ -324,9 +343,9 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
           text:
           "Taproot (bc1p…) addresses place the public key directly in the output script by design, so the public key is on-chain from the moment the address is created — exposure does not require spending or using the script path.",
           action:
-          "Taproot addresses expose the public key by design. If you want an unexposed Bitcoin address today, use a fresh P2WPKH or P2PKH address that has never spent — and avoid spending from it until you intend to migrate.",
-        };
-      }
+          "Taproot addresses expose the public key by design. If you want an unexposed Bitcoin address today, use a fresh native SegWit (bc1q) or legacy (1…) address that has never spent — and avoid spending from it until you intend to migrate. Do not use a new Taproot address (bc1p).",
+    };
+    }
       if (res.chain === "eth") {
         const active = (res.evmDetails ?? [])
           .filter((d) => d.ok && (d.nonce ?? 0) > 0)
@@ -336,14 +355,15 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
           : "";
         return {
           headline: "At Risk",
-          text: `This EVM address has sent transactions, so its public key is already on-chain and exposed across all EVM networks (Ethereum, Base, Arbitrum, Optimism, Polygon).${where} Migrate funds to a fresh address that has never sent a transaction.`,
-          action: "Migrate funds to a fresh address before the CRQC window.",
+          text: `This EVM address has sent transactions, so its public key is already on-chain and exposed across all EVM networks (Ethereum, Base, Arbitrum, Optimism, Polygon).${where} Move funds to a fresh EOA that has never sent a transaction across EVM chains.`,
+    action:
+      "Move funds to a fresh EOA that has never sent a transaction across EVM chains before the CRQC window.",
         };
       }
       return {
         headline: "At Risk",
-        text: "This Bitcoin address has spent outputs, so its public key is already on-chain and exposed to future quantum attacks. Migrate funds to a fresh address that has never sent a transaction.",
-        action: "Migrate funds to a fresh address before the CRQC window.",
+        text: SPENT_BTC_EXPLANATION,
+    action: SPENT_BTC_MIGRATION_ADVICE,
       };
     case "safe_for_now":
       if (res.chain === "eth") {
@@ -1250,13 +1270,36 @@ useEffect(() => {
     setLoading(true);
     try {
       const res = await lookupAddress(trimmed);
-      if (res.chain === "unknown") {
+
+      if (res.invalid) {
+
+        // Format/checksum rejected before any chain call: show the distinct
+
+        // invalid state rather than a generic input error.
+
+        setResult(res);
+
+        setVerdict("invalid");
+
+        setCheckedAt(new Date());
+
+        setModalOpen(false);
+
+        setDetailsOpen(true);
+
+      } else if (res.chain === "unknown") {
+
         setError(
+
           "Please enter a valid BTC, ETH (incl. Base/Arbitrum/Optimism/Polygon), or SOL address."
+
         );
+
       } else {
         setResult(res);
-        setVerdict(assessRisk(res.chain, res.address, res.hasSpent, res.isContract));
+        setVerdict(
+    res.invalid ? "invalid" : assessRisk(res.chain, res.address, res.hasSpent, res.isContract)
+  );
         setCheckedAt(new Date());
         setAddrCount((c) => {
           const next = c + 1;
@@ -1389,7 +1432,9 @@ useEffect(() => {
   }, [detailsOpen]);
 
   const statusDot =
-    verdict === "exposed"
+    verdict === "invalid"
+      ? { cls: "bg-[#94A3B8]", text: "Invalid address" }
+      : verdict === "exposed"
       ? { cls: "bg-danger", text: "At risk" }
       : verdict === "safe_for_now"
         ? { cls: "bg-safe", text: "Safe for now" }
@@ -1399,7 +1444,9 @@ useEffect(() => {
             ? { cls: "bg-warn", text: "Couldn't verify" }
             : { cls: "bg-faint", text: "No address checked yet" };
   const statusPill =
-    verdict === "exposed"
+    verdict === "invalid"
+      ? { label: "Invalid", cls: "bg-pill text-[#475569]" }
+      : verdict === "exposed"
       ? { label: "At Risk", cls: "bg-danger/15 text-danger" }
       : verdict === "safe_for_now"
         ? { label: "Safe for now", cls: "bg-safe/15 text-safe" }
@@ -2856,24 +2903,25 @@ useEffect(() => {
             safe_for_now: { bg: "#059669", icon: "✅", label: "SAFE FOR NOW" },
             no_private_key: { bg: "#7A7F8A", icon: "🔒", label: "NO PRIVATE KEY" },
             unknown: { bg: "#F59E0B", icon: "❓", label: "COULDN'T VERIFY" },
+          invalid: { bg: "#B45309", icon: "⛔", label: "INVALID ADDRESS" },
           }[verdict];
           const isTaproot =
             result.chain === "btc" &&
             result.address.toLowerCase().startsWith("bc1p");
           const nextStepMap = {
-            exposed:
-              "Move funds to a fresh address that has never sent a transaction.",
+            exposed: SPENT_BTC_MIGRATION_ADVICE,
             safe_for_now:
               "No action needed yet — keep watching before you spend.",
             no_private_key: "No private key is exposed. Not applicable.",
             unknown: "Verify the address format or try again.",
+          invalid: INVALID_ADDRESS_ACTION,
           };
           const nextStep =
-            verdict === "exposed" && result.chain === "sol"
-              ? "Every Solana address is an Ed25519 public key, so exposure is inherent to the chain's current address model. Moving to another Solana address does not remove this exposure."
-              : verdict === "exposed" && isTaproot
-                ? "Taproot addresses expose the public key by design. If you want an unexposed Bitcoin address today, use a fresh P2WPKH or P2PKH address that has never spent — and avoid spending from it until you intend to migrate."
-                : nextStepMap[verdict];
+    verdict === "exposed" && isTaproot
+      ? "Taproot addresses expose the public key by design. If you want an unexposed Bitcoin address today, use a fresh native SegWit (bc1q) or legacy (1…) address that has never spent — and avoid spending from it until you intend to migrate. Do not use a new Taproot address (bc1p)."
+      : verdict === "exposed" && result.chain === "sol"
+        ? "Every Solana address is an Ed25519 public key, so exposure is inherent to the chain's current address model. Moving to another Solana address does not remove this exposure."
+        : nextStepMap[verdict];
           const shortAddr =
             result.address.length > 16
               ? `${result.address.slice(0, 8)}…${result.address.slice(-6)}`

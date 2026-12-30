@@ -281,5 +281,38 @@ const MALFORMED_BECH32 = "bc1qnotavalidaddress";
 
 globalThis.fetch = realFetch;
 
+
+// 8. Invalid format never reaches the network and reports invalid=true.
+{
+  const { calls } = stubFetch(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({}),
+  }));
+  const res = await lookupAddress("bc1qnotavalidaddress");
+  check("invalid bech32 -> invalid flag", res.invalid, true);
+  check("invalid bech32 -> null history", res.hasSpent, null);
+  check("invalid bech32 -> no fetch calls", calls.length, 0);
+}
+{
+  const { calls } = stubFetch(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({}),
+  }));
+  const res = await lookupAddress("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNz");
+  check("legacy bad checksum -> invalid flag", res.invalid, true);
+  check("legacy bad checksum -> no fetch calls", calls.length, 0);
+}
+{
+  const { calls } = stubFetch(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ chain_stats: { spent_txo_count: 0 } }),
+  }));
+  const res = await lookupAddress("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq");
+  check("valid bech32 -> not invalid", res.invalid, false);
+  check("valid bech32 -> fetched", calls.length > 0, true);
+}
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed === 0 ? 0 : 1;
