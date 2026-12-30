@@ -1762,9 +1762,9 @@ export default function Home() {
           style={{
             boxShadow: "0 8px 24px rgba(37, 99, 235, 0.25)",
             maskImage:
-              "linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%)",
+              "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
             WebkitMaskImage:
-              "linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%)",
+              "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
           }}
                 aria-hidden="true"
               >
