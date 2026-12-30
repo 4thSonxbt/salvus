@@ -1070,9 +1070,12 @@ useEffect(() => {
 
   // KPI card highlight: 5s visible, then a ~700ms fade back to default.
   function toggleMetric(id: string) {
+    const wasTour = tourTimers.current.length > 0;
+    clearTourTimers();
+    setKpiFastFade(false);
     if (metricHideTimer.current) window.clearTimeout(metricHideTimer.current);
     if (metricFadeTimer.current) window.clearTimeout(metricFadeTimer.current);
-    if (activeMetric === id) {
+    if (!wasTour && activeMetric === id) {
       setMetricFading(true);
       metricFadeTimer.current = window.setTimeout(() => {
         setActiveMetric(null);
@@ -1095,9 +1098,81 @@ useEffect(() => {
     () => () => {
       if (metricHideTimer.current) window.clearTimeout(metricHideTimer.current);
       if (metricFadeTimer.current) window.clearTimeout(metricFadeTimer.current);
+      tourTimers.current.forEach((t) => window.clearTimeout(t));
     },
     []
   );
+
+  // One-time KPI discoverability tour: after the first completed check, the
+  // result modal closing normally walks the three KPI cards through their
+  // active state (same visual as a real click) so users discover the
+  // highlight + info behavior. Once per session, cancelled by any interaction.
+  const KPI_TOUR_KEY = "salvus-kpi-tour-done";
+  const tourTimers = useRef<number[]>([]);
+  const [kpiFastFade, setKpiFastFade] = useState(false);
+
+  function clearTourTimers() {
+    tourTimers.current.forEach((t) => window.clearTimeout(t));
+    tourTimers.current = [];
+  }
+  function cancelTour() {
+    clearTourTimers();
+    setKpiFastFade(false);
+    setActiveMetric(null);
+    setMetricFading(false);
+  }
+  function scheduleKpiTour() {
+    if (window.sessionStorage.getItem(KPI_TOUR_KEY) === "1") return;
+    if (reduceMotion.current) {
+      window.sessionStorage.setItem(KPI_TOUR_KEY, "1");
+      return;
+    }
+    tourTimers.current.push(window.setTimeout(startKpiTour, 250));
+  }
+  function startKpiTour() {
+    window.sessionStorage.setItem(KPI_TOUR_KEY, "1");
+    const order = ["risk", "addr", "readiness"] as const;
+    order.forEach((id, i) => {
+      tourTimers.current.push(
+        window.setTimeout(() => {
+          setKpiFastFade(i > 0);
+          setActiveMetric(id);
+          setMetricFading(false);
+          if (i > 0) {
+            tourTimers.current.push(
+              window.setTimeout(() => setKpiFastFade(false), 400)
+            );
+          }
+        }, i * 3000)
+      );
+    });
+    tourTimers.current.push(
+      window.setTimeout(() => {
+        setMetricFading(true);
+        tourTimers.current.push(
+          window.setTimeout(() => {
+            setActiveMetric(null);
+            setMetricFading(false);
+          }, 700)
+        );
+      }, order.length * 3000)
+    );
+  }
+  // Close the result modal; tourEligible = closed normally (not "check
+  // another address"), the only path that may start the tour.
+  function closeDetails(tourEligible: boolean) {
+    setDetailsOpen(false);
+    if (tourEligible) scheduleKpiTour();
+  }
+  // Cancel when the user changes tabs so a tour never runs in the background.
+  const prevViewRef = useRef<View | null>(null);
+  useEffect(() => {
+    if (prevViewRef.current !== null && prevViewRef.current !== view) {
+      cancelTour();
+    }
+    prevViewRef.current = view;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
   const prevVerdict = useRef<Verdict | null>(null);
   useEffect(() => {
     const previous = prevVerdict.current;
@@ -1165,6 +1240,7 @@ useEffect(() => {
   }, [collapsed]);
 
   async function runCheck(value: string) {
+    cancelTour();
     const trimmed = value.trim();
     if (!trimmed) {
       setError("Please enter a wallet address.");
@@ -1199,6 +1275,7 @@ useEffect(() => {
   }
 
   function openQuickCheck() {
+    cancelTour();
     setView("dashboard");
     setModalOpen(true);
     setTimeout(() => inputRef.current?.focus(), 50);
@@ -1215,12 +1292,15 @@ useEffect(() => {
   // Global reference stats (Addresses Checked, chart, Active checks) stay.
   // Exit: clear the session gate flag, reset state, return to the landing gate.
   function exitToGate() {
+    cancelTour();
+    cancelTour();
     window.sessionStorage.removeItem("salvus-gate-passed");
     resetSalvus();
     setGatePassed(false);
   }
 
   function resetSalvus() {
+    cancelTour();
     setResult(null);
     setVerdict(null);
     setCheckedAt(null);
@@ -1263,12 +1343,17 @@ useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setModalOpen(false);
-        setDetailsOpen(false);
+        if (detailsOpenRef.current) closeDetailsRef.current(true);
+        else setDetailsOpen(false);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  const detailsOpenRef = useRef(false);
+  detailsOpenRef.current = detailsOpen;
+  const closeDetailsRef = useRef(closeDetails);
+  closeDetailsRef.current = closeDetails;
 
   // Focus trap for the result modal: focus first control on open,
   // cycle Tab inside, restore focus on close.
@@ -1829,7 +1914,7 @@ useEffect(() => {
   ].map((m) => {
     const on = activeMetric === m.id && !metricFading;
     const lit = activeMetric === m.id;
-    const fadeDur = on ? "250ms" : "700ms";
+    const fadeDur = on || kpiFastFade ? "250ms" : "700ms";
     return (
       <button
         key={m.id}
@@ -2796,7 +2881,7 @@ useEffect(() => {
           return (
             <div
               className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(0,0,0,0.55)] p-4 backdrop-blur-sm"
-              onClick={() => setDetailsOpen(false)}
+              onClick={() => closeDetails(true)}
             >
               <div
                 ref={resultModalRef}
@@ -2816,7 +2901,7 @@ useEffect(() => {
                   </span>
                   <button
                     type="button"
-                    onClick={() => setDetailsOpen(false)}
+                    onClick={() => closeDetails(true)}
                     aria-label="Close"
                     className="focus-ring rounded-lg p-1 text-white/80 transition hover:text-white"
                   >
@@ -2874,7 +2959,7 @@ useEffect(() => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setDetailsOpen(false)}
+                    onClick={() => closeDetails(true)}
                     className="focus-ring flex-1 rounded-xl border border-edge bg-pill px-3 py-2.5 text-xs transition hover:bg-active"
                   >
                     Close
