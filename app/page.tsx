@@ -550,7 +550,7 @@ function MilestoneArt({ kind }: { kind: string }) {
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-royal">
+    <p className="font-doto text-[11px] uppercase tracking-[0.16em] text-royal">
       {children}
     </p>
   );
@@ -597,7 +597,7 @@ function PillButton({
     <button
       type="button"
       onClick={onClick}
-      className="focus-ring inline-flex items-center gap-1.5 rounded-full border-[#E2E8F0] bg-white px-3 py-1.5 text-sm font-light text-[#475569] transition-colors hover:border-edge hover:text-fg"
+      className="focus-ring inline-flex items-center gap-1.5 rounded-full border-[#E2E8F0] bg-white px-3 py-1.5 text-sm text-[#475569] transition-colors hover:border-edge hover:text-fg"
     >
       {children}
     </button>
@@ -687,11 +687,11 @@ function TickRing({ verdict }: { verdict: Verdict | null }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
         <Icon d={icons.shield} className="h-5 w-5 text-fg" />
-        <p className="text-3xl font-semibold leading-none tracking-tight text-[#090E1A]">
+        <p className="font-doto text-3xl leading-none text-[#090E1A]">
           {cfg.pct === null ? riskDisplay(verdict) : `${Math.round(animPct)}%`}
         </p>
         <p
-          className="text-[10px] font-semibold uppercase tracking-[0.14em]"
+          className="text-[10px] uppercase tracking-[0.14em]"
           style={{ color: labelColor }}
         >
           {cfg.label}
@@ -779,7 +779,7 @@ function TrendChart({ theme = "light" }: { theme?: Theme }) {
           <span>2026</span>
           <span className="invisible">2027</span>
         </div>
-        <span className="absolute -top-1 right-0 rounded-full bg-fg px-3 py-1 text-[11px] font-semibold text-night shadow">
+        <span className="absolute -top-1 right-0 rounded-full bg-fg px-3 py-1 text-[11px] text-night shadow">
           2027
         </span>
       </div>
@@ -937,77 +937,7 @@ export default function Home() {
     };
   }, []);
 
-  // Time-aware greeting, computed on mount (client only).
-  const [greeting, setGreeting] = useState("Good day");
-  // Character-by-character reveal, once per session; caret fades after.
-  const [greetTyped, setGreetTyped] = useState<number | null>(null);
-  const [caretOn, setCaretOn] = useState(false);
-  // Shared animation start so a StrictMode remount resumes instead of
-  // restarting (or stalling) the reveal. Null on a fresh page load.
-  const greetStartRef = useRef<number | null>(null);
-  useEffect(() => {
-    const hour = new Date().getHours();
-    const g =
-      hour >= 5 && hour <= 11
-        ? "Good morning"
-        : hour >= 12 && hour <= 16
-          ? "Good afternoon"
-          : hour >= 17 && hour <= 21
-            ? "Good evening"
-            : "Welcome back";
-    setGreeting(g);
-    // Wait until the dashboard is actually on screen — while the landing
-    // gate is up the reveal would play invisibly behind it.
-    if (!gatePassed) return;
-    // Once per session per tab. A bare flag would stall the StrictMode
-    // remount, so it only skips when this document hasn't started typing.
-    if (
-      window.sessionStorage.getItem("salvus-greet-done") &&
-      !greetStartRef.current
-    )
-      return;
-    if (reduceMotion.current) {
-      window.sessionStorage.setItem("salvus-greet-done", "1");
-      return;
-    }
-    if (!greetStartRef.current) {
-      greetStartRef.current = performance.now();
-      window.sessionStorage.setItem("salvus-greet-done", "1");
-    }
-    // Timestamp-driven reveal (~50ms/char) so cleanup+rerun resumes at
-    // the right character; the caret blinks 5×450ms via CSS, then JS
-    // hides it completely.
-    const start = greetStartRef.current;
-    const typeDone = start + g.length * 50;
-    const caretDone = typeDone + 5 * 450;
-    let raf = 0;
-    let hideId = 0;
-    const step = (now: number) => {
-      if (now < typeDone) {
-        setCaretOn(true);
-        setGreetTyped(Math.min(g.length, Math.floor((now - start) / 50)));
-        raf = requestAnimationFrame(step);
-      } else if (now < caretDone) {
-        setGreetTyped(g.length);
-        hideId = window.setTimeout(
-          () => {
-            setCaretOn(false);
-            setGreetTyped(null);
-          },
-          caretDone - now
-        );
-      } else {
-        setGreetTyped(null);
-        setCaretOn(false);
-      }
-    };
-    raf = requestAnimationFrame(step);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(hideId);
-    };
-  }, [gatePassed]);
-
+  
   // Count-up for reference stats. First paint keeps final values (no
   // hydration/layout jump); the sweep runs once per mount afterwards.
   const [refNums, setRefNums] = useState<{
@@ -1345,10 +1275,10 @@ export default function Home() {
           className="gate-streaks-bg pointer-events-none absolute inset-0"
         />
         <div className="relative mx-auto flex w-full max-w-[640px] flex-1 flex-col items-center justify-center text-center">
-          <h1 className="text-6xl font-bold uppercase tracking-tight text-white sm:text-7xl">
+          <h1 className="text-6xl uppercase tracking-tight text-white sm:text-7xl">
             Salvus
           </h1>
-          <p className="mt-3 text-2xl font-medium tracking-tight text-white/90">
+          <p className="mt-3 text-2xl tracking-tight text-white/90">
             Know your quantum exposure.
           </p>
           <p className="mt-3 text-sm text-white/55">
@@ -1357,7 +1287,7 @@ export default function Home() {
           <button
             type="button"
             onClick={() => passGate()}
-            className="focus-ring mt-8 inline-flex items-center justify-center rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-[#05060A] shadow-sm transition hover:scale-[1.03] hover:brightness-110"
+            className="focus-ring mt-8 inline-flex items-center justify-center rounded-full bg-white px-6 py-2.5 text-sm text-[#05060A] shadow-sm transition hover:scale-[1.03] hover:brightness-110"
           >
             Dive in →
           </button>
@@ -1405,7 +1335,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => setGateTermsOpen(false)}
-                className="focus-ring mt-5 w-full rounded-xl border border-edge bg-pill px-3 py-2 text-xs font-medium transition hover:bg-active"
+                className="focus-ring mt-5 w-full rounded-xl border border-edge bg-pill px-3 py-2 text-xs transition hover:bg-active"
               >
                 Close
               </button>
@@ -1428,7 +1358,7 @@ export default function Home() {
           className={`mb-5 flex items-center ${collapsed ? "flex-col gap-3" : "justify-between px-2"}`}
         >
           {!collapsed && (
-            <span className="text-[20px] font-bold uppercase tracking-[-0.02em] text-fg">
+            <span className="text-[20px] uppercase tracking-[-0.02em] text-fg">
               Salvus
             </span>
           )}
@@ -1448,7 +1378,7 @@ export default function Home() {
           </button>
         </div>
 
-        <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
+        <p className="mb-2 px-2 text-[10px] uppercase tracking-[0.12em] text-faint">
           <SideLabel collapsed={collapsed}>Platform</SideLabel>
         </p>
         <nav className="flex w-full flex-col gap-1.5">
@@ -1463,8 +1393,8 @@ export default function Home() {
                 collapsed ? "justify-center px-0 py-3" : "gap-3 px-3 py-3"
               } ${
                 view === item.id
-                  ? "border border-[#E2E8F0] bg-white font-semibold text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-                  : "font-medium text-[#334155] hover:bg-[#F1F5F9]"
+                  ? "border border-[#E2E8F0] bg-white text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+                  : "text-[#334155] hover:bg-[#F1F5F9]"
               }`}
             >
               {view === item.id && (
@@ -1487,7 +1417,7 @@ export default function Home() {
             onClick={resetSalvus}
             title="Refresh Salvus"
             aria-label="Refresh Salvus"
-            className={`focus-ring flex items-center rounded-xl text-[15px] font-medium tracking-tight text-[#334155] transition-colors hover:bg-[#F1F5F9] hover:text-fg ${
+            className={`focus-ring flex items-center rounded-xl text-[15px] tracking-tight text-[#334155] transition-colors hover:bg-[#F1F5F9] hover:text-fg ${
               collapsed ? "justify-center px-0 py-3" : "gap-3 px-3 py-3"
             }`}
           >
@@ -1510,7 +1440,7 @@ export default function Home() {
                 onClick={() => setView(i === 0 ? "help" : "docs")}
                 className={`focus-ring flex items-center rounded-lg py-1.5 text-left text-[13px] hover:bg-active/50 hover:text-fg ${
                   (i === 0 && view === "help") || (i === 1 && view === "docs")
-                    ? "font-medium text-fg"
+                    ? "text-fg"
                     : "text-[#475569]"
                 } ${collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"}`}
               >
@@ -1563,7 +1493,7 @@ export default function Home() {
           />
           <aside className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-y-auto border-r border-edge bg-panel px-4 py-5 shadow-[4px_0_24px_rgba(15,23,42,0.12)] lg:hidden">
             <div className="mb-5 flex items-center justify-between px-2">
-              <span className="text-[20px] font-bold uppercase tracking-[-0.02em] text-fg">
+              <span className="text-[20px] uppercase tracking-[-0.02em] text-fg">
                 Salvus
               </span>
               <button
@@ -1578,7 +1508,7 @@ export default function Home() {
               </button>
             </div>
 
-            <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
+            <p className="mb-2 px-2 text-[10px] uppercase tracking-[0.12em] text-faint">
               Platform
             </p>
             <nav className="flex w-full flex-col gap-1.5">
@@ -1592,8 +1522,8 @@ export default function Home() {
                   }}
                   className={`focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] tracking-tight transition-colors ${
                     view === item.id
-                      ? "border border-[#E2E8F0] bg-white font-semibold text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-                      : "font-medium text-[#334155] hover:bg-[#F1F5F9]"
+                      ? "border border-[#E2E8F0] bg-white text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+                      : "text-[#334155] hover:bg-[#F1F5F9]"
                   }`}
                 >
                   <Icon
@@ -1611,7 +1541,7 @@ export default function Home() {
                   resetSalvus();
                   setMobileDrawerOpen(false);
                 }}
-                className="focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium tracking-tight text-[#334155] transition-colors hover:bg-[#F1F5F9] hover:text-fg"
+                className="focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] tracking-tight text-[#334155] transition-colors hover:bg-[#F1F5F9] hover:text-fg"
               >
                 <Icon
                   d={icons.refresh}
@@ -1633,7 +1563,7 @@ export default function Home() {
                     }}
                     className={`focus-ring flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-active/50 hover:text-fg ${
                       (i === 0 && view === "help") || (i === 1 && view === "docs")
-                        ? "font-medium text-fg"
+                        ? "text-fg"
                         : "text-[#475569]"
                     }`}
                   >
@@ -1700,7 +1630,7 @@ export default function Home() {
           </div>
         </header>
         <div className="flex items-center justify-between border-b border-edge px-4 py-2 lg:hidden">
-          <span className="rounded-full bg-active px-3 py-1.5 text-xs font-medium text-royal">
+          <span className="rounded-full bg-active px-3 py-1.5 text-xs text-royal">
             {NAV.find(item => item.id === view)?.label || "Dashboard"}
           </span>
           <div className="flex items-center gap-1.5 rounded-full border border-edge bg-pill px-2.5 py-1 text-[11px] text-faint">
@@ -1716,18 +1646,10 @@ export default function Home() {
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <Eyebrow>Salvus · Quantum Exposure</Eyebrow>
-                  <h1 className="mt-1 text-[32px] font-semibold tracking-[-0.025em] text-fg">
-                    {greetTyped === null
-                      ? greeting
-                      : greeting.slice(0, greetTyped)}
-                    <span
-                      aria-hidden="true"
-                      className={`greet-caret transition-opacity duration-300 ${
-                        caretOn ? "opacity-100" : "opacity-0"
-                      }`}
-                    />
-                  </h1>
-                  <p className="mt-0.5 text-[15px] font-light text-faint">
+                  <h1 className="mt-2 text-[42px] leading-[1.05] tracking-[-0.05em] text-[#090E1A] sm:text-6xl lg:text-7xl xl:text-[96px]">
+  Know your <span className="text-[#2563EB]">quantum</span> exposure.
+</h1>
+                  <p className="mt-2 text-[15px] text-faint">
                     Quantum exposure overview
                   </p>
                 </div>
@@ -1740,7 +1662,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={openQuickCheck}
-                    className="focus-ring rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-royal"
+                    className="focus-ring rounded-full bg-ink px-4 py-2.5 text-sm text-white shadow-sm transition hover:bg-royal"
                   >
                     + Quick Check
                   </button>
@@ -1751,7 +1673,7 @@ export default function Home() {
         <button
           type="button"
           onClick={openQuickCheck}
-          className="focus-ring w-full rounded-xl bg-[#090E1A] py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-royal lg:hidden"
+          className="focus-ring w-full rounded-xl bg-[#090E1A] py-3 text-sm text-white shadow-sm transition hover:bg-royal lg:hidden"
         >
           Quick Check a wallet address →
         </button>
@@ -1762,9 +1684,9 @@ export default function Home() {
           style={{
             boxShadow: "0 8px 24px rgba(37, 99, 235, 0.25)",
             maskImage:
-              "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
+              "linear-gradient(to right, transparent 0%, black 3%, black 97%, transparent 100%)",
             WebkitMaskImage:
-              "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
+              "linear-gradient(to right, transparent 0%, black 3%, black 97%, transparent 100%)",
           }}
                 aria-hidden="true"
               >
@@ -1875,7 +1797,7 @@ export default function Home() {
         </span>
         <div className="relative">
           <p
-            className={`pr-10 text-[11px] font-semibold uppercase tracking-[0.09em] transition-colors ${
+            className={`pr-10 font-doto text-[11px] uppercase tracking-[0.16em] transition-colors ${
               on ? "text-white" : "text-[#64748B]"
             }`}
             style={{ transitionDuration: fadeDur }}
@@ -1883,7 +1805,7 @@ export default function Home() {
             {m.label}
           </p>
           <p
-            className={`mt-2 text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums transition-colors ${
+            className={`mt-2 font-doto text-[34px] leading-none tabular-nums transition-colors ${
               on ? "text-white" : "text-fg"
             }`}
             style={{ transitionDuration: fadeDur }}
@@ -1920,7 +1842,7 @@ export default function Home() {
                   <Eyebrow>Network Reference</Eyebrow>
                   <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-[34px] font-semibold leading-none tracking-[-0.03em]">
+                      <p className="font-doto text-[34px] leading-none">
                         {refNums ? refNums.net : "27.1%"}
                       </p>
                       <p className="mt-1.5 text-xs text-faint">
@@ -1944,7 +1866,7 @@ export default function Home() {
                       <span
                         className={`flex items-center gap-1.5 ${
                           verdict === "safe_for_now"
-                            ? "font-medium text-safe"
+                            ? "text-safe"
                             : verdict === "exposed"
                               ? "opacity-45"
                               : ""
@@ -1955,7 +1877,7 @@ export default function Home() {
                       <span
                         className={`flex items-center gap-1.5 ${
                           verdict === "exposed"
-                            ? "font-medium text-danger"
+                            ? "text-danger"
                             : verdict === "safe_for_now"
                               ? "opacity-45"
                               : ""
@@ -2008,7 +1930,7 @@ export default function Home() {
                 </Card>
 
                 <Card className="flex flex-col p-5">
-                  <p className="text-sm font-semibold text-fg">Latest Check</p>
+                  <p className="font-doto text-[12px] uppercase tracking-[0.14em] text-fg">Latest Check</p>
                   <div key={verdict ?? "none"} className="reveal-in mt-3 flex-1">
                     {[
                       {
@@ -2044,7 +1966,7 @@ export default function Home() {
                           </span>
                         ) : (
                           <span
-                            className={`truncate text-right font-medium ${row.mono ? "font-mono-app" : ""}`}
+                            className={`truncate text-right ${row.mono ? "font-mono-app" : ""}`}
                             title={row.v}
                           >
                             {row.v}
@@ -2056,7 +1978,7 @@ export default function Home() {
                       <span className="text-faint">Status</span>
                       {statusPill ? (
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusPill.cls}`}
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] ${statusPill.cls}`}
                         >
                           {statusPill.label}
                         </span>
@@ -2069,7 +1991,7 @@ export default function Home() {
                     type="button"
                     onClick={result ? () => setDetailsOpen(true) : undefined}
                     disabled={!result}
-                    className="focus-ring mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border-[#E2E8F0] bg-white px-3 py-2 text-xs font-medium text-fg transition hover:border-royal hover:text-royal disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#E2E8F0] disabled:hover:text-fg"
+                    className="focus-ring mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border-[#E2E8F0] bg-white px-3 py-2 text-xs text-fg transition hover:border-royal hover:text-royal disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#E2E8F0] disabled:hover:text-fg"
                   >
                     {result ? (
                       <>
@@ -2086,7 +2008,7 @@ export default function Home() {
 
           {view === "calendar" && (
             <div className="mx-auto max-w-2xl">
-              <h2 className="text-xl font-medium tracking-tight">Quantum Calendar</h2>
+              <h2 className="text-xl tracking-tight">Quantum Calendar</h2>
               <p className="mt-1 text-[13px] text-faint">
                 Key milestones on the path to post-quantum crypto.
               </p>
@@ -2099,7 +2021,7 @@ export default function Home() {
                           {m.year}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${m.statusCls}`}
+                          className={`rounded-full px-2 py-0.5 text-[10px] ${m.statusCls}`}
                         >
                           {m.status}
                         </span>
@@ -2110,7 +2032,7 @@ export default function Home() {
                         href={m.source}
                         target="_blank"
                         rel="noreferrer"
-                        className="focus-ring mt-1.5 inline-block text-[11px] font-medium text-royal hover:text-[#1E40AF]"
+                        className="focus-ring mt-1.5 inline-block text-[11px] text-royal hover:text-[#1E40AF]"
                       >
                         Official source ↗
                       </a>
@@ -2122,7 +2044,7 @@ export default function Home() {
 
               <div className="mt-8">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold text-fg">
+                  <p className="text-sm text-fg">
                     Live Quantum &amp; Crypto News
                   </p>
                   <div className="flex items-center gap-1.5">
@@ -2162,7 +2084,7 @@ export default function Home() {
                           href={n.link}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="focus-ring text-sm font-medium leading-snug hover:text-royal"
+                          className="focus-ring text-sm leading-snug hover:text-royal"
                         >
                           {n.title} ↗
                         </a>
@@ -2183,7 +2105,7 @@ export default function Home() {
           {view === "ask" && (
             <div className="mx-auto flex max-w-2xl flex-col">
               <div>
-                <h2 className="text-xl font-medium tracking-tight">Ask Salvus</h2>
+                <h2 className="text-xl tracking-tight">Ask Salvus</h2>
                 <p className="mt-1 text-[13px] text-faint">
                   Quantum cryptography &amp; Salvus assistant
                 </p>
@@ -2267,7 +2189,7 @@ export default function Home() {
                   type="button"
                   onClick={() => sendQuestion(question)}
                   disabled={sending || !question.trim()}
-                  className="focus-ring h-11 rounded-xl bg-ink px-4 text-sm font-semibold text-white transition hover:bg-royal disabled:opacity-50"
+                  className="focus-ring h-11 rounded-xl bg-ink px-4 text-sm text-white transition hover:bg-royal disabled:opacity-50"
                 >
                   Send
                 </button>
@@ -2282,7 +2204,7 @@ export default function Home() {
                 {view === "readiness" && (
         <div className="mx-auto w-full max-w-[860px]">
           <Eyebrow>Quantum Readiness Index</Eyebrow>
-          <h2 className="mt-1 text-xl font-medium tracking-tight text-fg">
+          <h2 className="mt-1 text-xl tracking-tight text-fg">
             Which chains are ready for post-quantum?
           </h2>
           <p className="mt-1 text-[13px] text-faint">
@@ -2311,10 +2233,10 @@ export default function Home() {
                 key={f}
                 type="button"
                 onClick={() => setReadinessFilter(f)}
-                className={`focus-ring rounded-full px-3 py-1.5 text-xs ${
+                className={`focus-ring rounded-full px-3 py-1.5 font-doto text-xs ${
                   readinessFilter === f
-                    ? "bg-active font-medium text-royal"
-                    : "font-light text-faint"
+                    ? "bg-active text-royal"
+                    : "text-faint"
                 }`}
               >
                 {f}
@@ -2369,22 +2291,22 @@ export default function Home() {
                           }
                         />
                       </span>
-                      <span className="rounded-md border border-edge bg-pill px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-fg">
+                      <span className="rounded-md border border-edge bg-pill px-2 py-0.5 font-doto text-[10px] uppercase tracking-[0.12em] text-fg">
                         {c.category}
                       </span>
-                      <span className="text-sm font-semibold text-fg">
+                      <span className="text-sm text-fg">
                         {c.name}
                       </span>
                       <span className="text-xs text-faint">{c.ticker}</span>
                     </div>
                     <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${statusCls}`}
+                      className={`rounded-full px-2.5 py-1 text-[11px] ${statusCls}`}
                     >
                       {c.status}
                     </span>
                   </div>
                   <div className="mt-3 flex items-center gap-3">
-                    <span className="w-11 shrink-0 text-right text-sm font-semibold tabular-nums text-fg">
+                    <span className="w-11 shrink-0 text-right font-doto text-sm tabular-nums text-fg">
                       {Math.round(c.score * eased)}
                       <span className="ml-px text-[10px] font-normal text-faint">
                         %
@@ -2418,7 +2340,7 @@ export default function Home() {
                         href={s.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="focus-ring text-[11px] font-medium text-royal hover:text-[#1E40AF]"
+                        className="focus-ring text-[11px] text-royal hover:text-[#1E40AF]"
                       >
                         {s.label} ↗
                       </a>
@@ -2444,7 +2366,7 @@ export default function Home() {
 {view === "help" && (
             <div className="mx-auto max-w-2xl">
               <Eyebrow>Support</Eyebrow>
-              <h2 className="mt-2 text-xl font-medium tracking-tight">
+              <h2 className="mt-2 text-xl tracking-tight">
                 Contact Salvus Founder
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-faint">
@@ -2456,7 +2378,7 @@ export default function Home() {
                 href="https://x.com/4thsonxbt"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="focus-ring mt-5 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-royal"
+                className="focus-ring mt-5 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm text-white shadow-sm transition hover:bg-royal"
               >
                 Message on X →
               </a>
@@ -2470,7 +2392,7 @@ export default function Home() {
           {view === "docs" && (
             <div className="mx-auto max-w-[760px]">
               <Eyebrow>Documentation</Eyebrow>
-              <h2 className="mt-2 text-xl font-medium tracking-tight">
+              <h2 className="mt-2 text-xl tracking-tight">
                 How Salvus works
               </h2>
               <p className="mt-1 text-sm text-faint">
@@ -2481,7 +2403,7 @@ export default function Home() {
               <div className="mt-6 space-y-4">
                 {/* 1 — Why public key exposure matters */}
                 <Card className="p-5">
-                  <p className="text-sm font-semibold text-fg">
+                  <p className="text-sm text-fg">
                     1 · Why public key exposure matters
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
@@ -2573,7 +2495,7 @@ export default function Home() {
 
                 {/* 2 — How Salvus checks an address */}
                 <Card className="p-5">
-                  <p className="text-sm font-semibold text-fg">
+                  <p className="text-sm text-fg">
                     2 · How Salvus checks an address
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
@@ -2588,7 +2510,7 @@ export default function Home() {
                       (step, i) => (
                         <span key={step} className="flex items-center gap-2">
                           <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-pill px-3 py-1.5">
-                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-royal text-[10px] font-semibold text-white">
+                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-royal text-[10px] text-white">
                               {i + 1}
                             </span>
                             {step}
@@ -2606,7 +2528,7 @@ export default function Home() {
 
                 {/* 3 — Verdict meanings */}
                 <Card className="p-5">
-                  <p className="text-sm font-semibold text-fg">
+                  <p className="text-sm text-fg">
                     3 · Verdict meanings
                   </p>
                   <div className="mt-3 divide-y divide-edge">
@@ -2618,7 +2540,7 @@ export default function Home() {
                           aria-hidden="true"
                         />
                         <div>
-                          <p className="text-xs font-semibold text-fg">{v.name}</p>
+                          <p className="text-xs text-fg">{v.name}</p>
                           <p className="mt-0.5 text-xs leading-relaxed text-faint">
                             {v.body}
                           </p>
@@ -2630,7 +2552,7 @@ export default function Home() {
 
                 {/* 4 — Supported chains */}
                 <Card className="p-5">
-                  <p className="text-sm font-semibold text-fg">
+                  <p className="text-sm text-fg">
                     4 · Supported chains
                   </p>
                   <div className="mt-3 divide-y divide-edge">
@@ -2640,7 +2562,7 @@ export default function Home() {
                           <CoinMark chain={c.chain} size={16} />
                         </span>
                         <div>
-                          <p className="text-xs font-semibold text-fg">{c.chain}</p>
+                          <p className="text-xs text-fg">{c.chain}</p>
                           <p className="mt-0.5 text-xs leading-relaxed text-faint">
                             {c.note}
                           </p>
@@ -2652,7 +2574,7 @@ export default function Home() {
 
                 {/* 5 — Limitations & disclaimer */}
                 <Card className="p-5">
-                  <p className="text-sm font-semibold text-fg">
+                  <p className="text-sm text-fg">
                     5 · Limitations &amp; disclaimer
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
@@ -2665,7 +2587,7 @@ export default function Home() {
 
                 {/* 6 — Data & privacy */}
                 <Card className="p-5">
-                  <p className="text-sm font-semibold text-fg">
+                  <p className="text-sm text-fg">
                     6 · Data &amp; privacy
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
@@ -2680,7 +2602,7 @@ export default function Home() {
 
                 {/* 7 — Readiness Index */}
       <Card className="p-5">
-        <p className="text-sm font-semibold text-fg">7 · Readiness Index</p>
+        <p className="font-doto text-[12px] uppercase tracking-[0.14em] text-fg">7 · Readiness Index</p>
         <p className="mt-2 text-xs leading-relaxed text-faint">
           The Readiness Index in the sidebar is a curated scoreboard of public
           post-quantum migration status across major chains, with per-chain
@@ -2692,7 +2614,7 @@ export default function Home() {
 
       {/* 8 — About Salvus */}
                 <Card className="p-5">
-                  <p className="text-sm font-semibold text-fg">8 · About Salvus</p>
+                  <p className="text-sm text-fg">8 · About Salvus</p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
                     Salvus (Latin for safe) was built to make quantum exposure
                     understandable for every wallet holder before the
@@ -2703,7 +2625,7 @@ export default function Home() {
                       href="https://x.com/4thsonxbt"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="focus-ring inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-royal"
+                      className="focus-ring inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-xs text-white transition hover:bg-royal"
                     >
                       Follow on X →
                     </a>
@@ -2755,7 +2677,7 @@ export default function Home() {
               type="button"
               onClick={() => runCheck(address)}
               disabled={loading}
-              className="focus-ring mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-white shadow-sm transition hover:bg-royal disabled:opacity-70"
+              className="focus-ring mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm text-white shadow-sm transition hover:bg-royal disabled:opacity-70"
             >
               {loading && (
                 <span
@@ -2819,7 +2741,7 @@ export default function Home() {
                   className="flex items-center justify-between rounded-xl px-4 py-3 text-white"
                   style={{ backgroundColor: banner.bg }}
                 >
-                  <span className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide">
+                  <span className="flex items-center gap-2 text-sm uppercase tracking-wide">
                     <span aria-hidden="true">{banner.icon}</span>
                     {banner.label}
                   </span>
@@ -2834,7 +2756,7 @@ export default function Home() {
                 </div>
 
                 <div className="mt-4 flex items-center gap-2">
-                  <span className="shrink-0 rounded-md border border-edge bg-pill px-2 py-0.5 text-[11px] font-semibold uppercase text-fg">
+                  <span className="shrink-0 rounded-md border border-edge bg-pill px-2 py-0.5 text-[11px] uppercase text-fg">
                     {result.chain === "eth" ? "EVM" : result.chain}
                   </span>
                   <span className="font-mono-app min-w-0 flex-1 break-all text-xs text-faint">
@@ -2843,7 +2765,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => copyAddress(result.address)}
-                    className="focus-ring shrink-0 rounded-lg border border-edge bg-pill px-2 py-1 text-[11px] font-medium text-faint hover:text-fg"
+                    className="focus-ring shrink-0 rounded-lg border border-edge bg-pill px-2 py-1 text-[11px] text-faint hover:text-fg"
                     aria-label="Copy full address"
                   >
                     {copied ? "Copied" : "Copy"}
@@ -2859,7 +2781,7 @@ export default function Home() {
                 <p className="mt-4 text-sm leading-relaxed text-fg">{d.text}</p>
 
                 <div className="mt-3 rounded-xl border border-edge bg-pill p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
+                  <p className="text-[10px] uppercase tracking-[0.12em] text-faint">
                     Recommended next step
                   </p>
                   <p className="mt-1 text-sm text-fg">{nextStep}</p>
@@ -2877,14 +2799,14 @@ export default function Home() {
                       setDetailsOpen(false);
                       openQuickCheck();
                     }}
-                    className="focus-ring flex-1 rounded-xl bg-ink px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-royal"
+                    className="focus-ring flex-1 rounded-xl bg-ink px-3 py-2.5 text-xs text-white transition hover:bg-royal"
                   >
                     Check another address
                   </button>
                   <button
                     type="button"
                     onClick={() => setDetailsOpen(false)}
-                    className="focus-ring flex-1 rounded-xl border border-edge bg-pill px-3 py-2.5 text-xs font-medium transition hover:bg-active"
+                    className="focus-ring flex-1 rounded-xl border border-edge bg-pill px-3 py-2.5 text-xs transition hover:bg-active"
                   >
                     Close
                   </button>

@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
+import { Rethink_Sans } from "next/font/google";
 import "./globals.css";
 
-const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
-  variable: "--font-geist-sans",
-  weight: "100 900",
+const rethinkSans = Rethink_Sans({
+  weight: ["400"],
+  subsets: ["latin"],
+  variable: "--font-rethink-sans",
+  display: "swap",
 });
-const geistMono = localFont({
-  src: "./fonts/GeistMonoVF.woff",
-  variable: "--font-geist-mono",
-  weight: "100 900",
-});
+// Doto is not in Next 14's bundled next/font/google list, so it is loaded
+// from Google Fonts directly; --font-doto is referenced by tailwind.config.
 
 export const metadata: Metadata = {
   title: "Salvus — Is your crypto quantum-safe?",
@@ -51,9 +49,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Doto:wght@400..900&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className={`${rethinkSans.variable} antialiased`}>
         {children}
       </body>
     </html>

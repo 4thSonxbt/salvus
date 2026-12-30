@@ -4,6 +4,9 @@
 
 /* Light-only surface system — glossy blue-white, deep royal accents. */
 :root {
+  /* Doto loaded via Google Fonts link in layout.tsx (not in next/font). */
+  --font-doto: "Doto";
+
   --bg: 245 248 255; /* #F5F8FF */
   --panel: 255 255 255; /* sidebar pure white */
   --card: 255 255 255;
@@ -14,22 +17,6 @@
   --fg: 9 14 26; /* #090E1A */
 }
 
-/* Greeting caret during the one-per-session typewriter reveal. */
-.greet-caret {
-  display: inline-block;
-  width: 2px;
-  height: 0.85em;
-  margin-left: 3px;
-  background: currentColor;
-  /* Five deliberate blinks (~450ms each); stays hidden after the fifth,
-     then JS removes it entirely. */
-  animation: cursor-blink 0.45s steps(1) 5 forwards;
-}
-@media (prefers-reduced-motion: reduce) {
-  .greet-caret {
-    animation: none;
-  }
-}
 
 /* Result modal entrance: slide/fade in (~180ms). */
 .modal-in {
@@ -120,12 +107,8 @@
 
 body {
   color: rgb(var(--fg));
-  font-family:
-    Inter,
-    var(--font-geist-sans),
-    ui-sans-serif,
-    system-ui,
-    sans-serif;
+  font-family: var(--font-rethink-sans), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 400;
   -webkit-font-smoothing: antialiased;
   /* Glossy blue-white: two royal glows over a base fading to white. */
   background:
@@ -137,7 +120,7 @@ body {
 }
 
 .font-mono-app {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-doto), ui-monospace, monospace;
 }
 
 /* Visible keyboard focus on every control */
@@ -233,7 +216,6 @@ body {
   height: 6px;
   border-radius: 9999px;
   background: #ffffff;
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
 }
 
 @keyframes reveal-in {

@@ -6,7 +6,11 @@ const config: Config = {
     "./lib/**/*.{ts,tsx}",
   ],
   theme: {
-    extend: {
+  extend: {
+    fontFamily: {
+      sans: ["var(--font-rethink-sans)", "sans-serif"],
+      doto: ["var(--font-doto)", "monospace"],
+    },
       colors: {
         // Dark-first surfaces driven by CSS variables (see globals.css)
         night: "rgb(var(--bg) / <alpha-value>)",
