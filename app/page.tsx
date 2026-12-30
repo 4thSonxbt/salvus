@@ -1758,10 +1758,11 @@ export default function Home() {
 
         {/* Live ticker strip */}
               <div
-                className="ticker-wrap mt-6 overflow-hidden border-y border-edge py-2"
+                className="ticker-wrap mt-6 overflow-hidden rounded-xl py-2 bg-[linear-gradient(90deg,#1D4ED8_0%,#2563EB_45%,#3B82F6_75%,#60A5FA_100%)]"
+          style={{ boxShadow: "0 8px 24px rgba(37, 99, 235, 0.25)" }}
                 aria-hidden="true"
               >
-                <div className="ticker-track text-xs text-faint">
+                <div className="ticker-track text-xs text-white/95">
                   {[0, 1].map((copy) => (
                     <span key={copy} className="inline-flex items-center">
                       {TICKER_ITEMS.map((item) => (
