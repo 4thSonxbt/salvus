@@ -4,13 +4,28 @@ const FETCH_TIMEOUT_MS = 10_000;
 
 const cache = new Map<string, Promise<LookupResult>>();
 
-export type Chain = "btc" | "eth" | "sol" | "unknown";
+export type Chain = "btc" | "eth" | "sol" | "trx" | "unknown";
+
+export type EvmChainName =
+  | "ethereum"
+  | "base"
+  | "arbitrum"
+  | "optimism"
+  | "polygon";
+
+export interface EvmDetail {
+  chain: EvmChainName;
+  nonce: number | null;
+  isContract: boolean;
+  ok: boolean;
+}
 
 export interface LookupResult {
   chain: Chain;
   address: string;
   hasSpent: boolean | null;
   isContract: boolean;
+  evmDetails?: EvmDetail[];
 }
 
 async function fetchJson(url: string): Promise<unknown> {
@@ -52,13 +67,25 @@ export async function checkBitcoinSpent(address: string): Promise<boolean | null
   return count > 0;
 }
 
-const ETH_RPC_URL = "https://ethereum-rpc.publicnode.com";
+// EVM coverage: Ethereum plus the L2s that share its secp256k1 account
+// model. One 0x address is checked across all five concurrently.
+const EVM_CHAINS: { name: EvmChainName; url: string }[] = [
+  { name: "ethereum", url: "https://ethereum-rpc.publicnode.com" },
+  { name: "base", url: "https://base-rpc.publicnode.com" },
+  { name: "arbitrum", url: "https://arbitrum-one-rpc.publicnode.com" },
+  { name: "optimism", url: "https://optimism-rpc.publicnode.com" },
+  { name: "polygon", url: "https://polygon-bor-rpc.publicnode.com" },
+];
 
-async function ethRpc(method: string, params: unknown[]): Promise<unknown | null> {
+async function ethRpc(
+  url: string,
+  method: string,
+  params: unknown[]
+): Promise<unknown | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const res = await fetch(ETH_RPC_URL, {
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
@@ -74,27 +101,57 @@ async function ethRpc(method: string, params: unknown[]): Promise<unknown | null
   }
 }
 
-export async function checkEthereumAccount(
+// Per chain+address cache so repeated lookups skip the RPC round-trips.
+const evmCache = new Map<string, Promise<EvmDetail>>();
+
+async function checkEvmChain(
+  url: string,
+  name: EvmChainName,
   address: string
-): Promise<{ spent: boolean | null; isContract: boolean }> {
-  try {
-    const [nonceHex, code] = await Promise.all([
-      ethRpc("eth_getTransactionCount", [address, "latest"]),
-      ethRpc("eth_getCode", [address, "latest"]),
-    ]);
-    if (typeof nonceHex !== "string" || typeof code !== "string") {
-      return { spent: null, isContract: false };
-    }
-    const nonce = parseInt(nonceHex, 16);
-    if (Number.isNaN(nonce)) return { spent: null, isContract: false };
-    // EIP-7702 delegated EOA: code starts with 0xef0100. Still an account
-    // with a private key, not a contract.
-    const isDelegatedEoa = code.startsWith("0xef0100");
-    const isContract = code !== "0x" && !isDelegatedEoa;
-    return { spent: nonce > 0, isContract };
-  } catch {
-    return { spent: null, isContract: false };
+): Promise<EvmDetail> {
+  const [nonceHex, code] = await Promise.all([
+    ethRpc(url, "eth_getTransactionCount", [address, "latest"]),
+    ethRpc(url, "eth_getCode", [address, "latest"]),
+  ]);
+  if (typeof nonceHex !== "string" || typeof code !== "string") {
+    return { chain: name, nonce: null, isContract: false, ok: false };
   }
+  const nonce = parseInt(nonceHex, 16);
+  if (Number.isNaN(nonce)) {
+    return { chain: name, nonce: null, isContract: false, ok: false };
+  }
+  // EIP-7702 delegated EOA: code starts with 0xef0100. Still an account
+  // with a private key, not a contract.
+  const isContract = code !== "0x" && !code.startsWith("0xef0100");
+  return { chain: name, nonce, isContract, ok: true };
+}
+
+export async function checkEthereumAccount(address: string): Promise<{
+  spent: boolean | null;
+  isContract: boolean;
+  details: EvmDetail[];
+}> {
+  const details = await Promise.all(
+    EVM_CHAINS.map(({ name, url }) => {
+      const key = `evm:${name}:${address}`;
+      let p = evmCache.get(key);
+      if (!p) {
+        p = checkEvmChain(url, name, address);
+        evmCache.set(key, p);
+      }
+      return p;
+    })
+  );
+  const allOk = details.every((d) => d.ok);
+  const hasSpent = details.some((d) => d.ok && (d.nonce ?? 0) > 0);
+  const anyContract = details.some((d) => d.ok && d.isContract);
+  // Preserve contract semantics: contract code with no EOA activity.
+  const isContract = anyContract && !hasSpent;
+  let spent: boolean | null;
+  if (hasSpent) spent = true;
+  else if (allOk || isContract) spent = false;
+  else spent = null; // a chain failed and nothing confirmed activity: fail-safe
+  return { spent, isContract, details };
 }
 
 const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]+$/;
@@ -118,8 +175,18 @@ export function lookupAddress(address: string): Promise<LookupResult> {
       return { chain, address: trimmed, hasSpent, isContract: false };
     }
     if (chain === "eth") {
-      const { spent, isContract } = await checkEthereumAccount(trimmed);
-      return { chain, address: trimmed, hasSpent: spent, isContract };
+      const { spent, isContract, details } = await checkEthereumAccount(trimmed);
+      return {
+        chain,
+        address: trimmed,
+        hasSpent: spent,
+        isContract,
+        evmDetails: details,
+      };
+    }
+    if (chain === "trx") {
+      // Tron is unsupported: report it as unverifiable rather than guessing.
+      return { chain, address: trimmed, hasSpent: null, isContract: false };
     }
     if (chain === "sol") {
       const { spent } = await checkSolana(trimmed);

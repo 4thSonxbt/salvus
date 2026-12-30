@@ -213,7 +213,7 @@ const VERDICT_DOCS = [
   {
     dot: "#F59E0B",
     name: "Couldn't verify",
-    body: "The lookup could not confirm exposure. Salvus never guesses safe — if it cannot verify an address, it says so; verify manually or try again.",
+    body: "The lookup could not confirm exposure — including unsupported chains such as Tron (addresses starting with T, 34 chars). Salvus never guesses safe — if it cannot verify an address, it says so; verify manually or try again.",
   },
 ];
 
@@ -223,12 +223,16 @@ const CHAIN_DOCS = [
     note: "Taproot and P2PK expose the key from the moment the address is created, by design; unspent P2PKH/P2WPKH stay hidden behind a hash.",
   },
   {
-    chain: "ETH",
-    note: "EOAs are exposed after their first send; EIP-7702 delegated EOAs are treated as accounts.",
+    chain: "EVM",
+    note: "0x addresses are checked across Ethereum, Base, Arbitrum, Optimism, and Polygon, since they share the same secp256k1 account model. EOAs are exposed after their first send on any of these chains; EIP-7702 delegated EOAs are treated as accounts.",
   },
   {
     chain: "SOL",
     note: "Every Solana address is an Ed25519 public key, so always exposed.",
+  },
+  {
+    chain: "TRON",
+    note: "Not currently supported. Tron addresses (starting with T, 34 chars) are never checked or classified as Solana — they report as Couldn't verify.",
   },
 ];
 
@@ -310,15 +314,32 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
           "Taproot addresses expose the public key by design. If you want an unexposed Bitcoin address today, use a fresh P2WPKH or P2PKH address that has never spent — and avoid spending from it until you intend to migrate.",
         };
       }
+      if (res.chain === "eth") {
+        const active = (res.evmDetails ?? [])
+          .filter((d) => d.ok && (d.nonce ?? 0) > 0)
+          .map((d) => d.chain);
+        const where = active.length
+          ? ` It was last seen sending transactions on: ${active.join(", ")}.`
+          : "";
+        return {
+          headline: "At Risk",
+          text: `This EVM address has sent transactions, so its public key is already on-chain and exposed across all EVM networks (Ethereum, Base, Arbitrum, Optimism, Polygon).${where} Migrate funds to a fresh address that has never sent a transaction.`,
+          action: "Migrate funds to a fresh address before the CRQC window.",
+        };
+      }
       return {
         headline: "At Risk",
-        text:
-          res.chain === "eth"
-            ? "This Ethereum address has sent transactions, so its public key is already on-chain and exposed to future quantum attacks. Migrate funds to a fresh address that has never sent a transaction."
-            : "This Bitcoin address has spent outputs, so its public key is already on-chain and exposed to future quantum attacks. Migrate funds to a fresh address that has never sent a transaction.",
+        text: "This Bitcoin address has spent outputs, so its public key is already on-chain and exposed to future quantum attacks. Migrate funds to a fresh address that has never sent a transaction.",
         action: "Migrate funds to a fresh address before the CRQC window.",
       };
     case "safe_for_now":
+      if (res.chain === "eth") {
+        return {
+          headline: "Safe for now",
+          text: "This address was checked across Ethereum, Base, Arbitrum, Optimism, and Polygon and has never sent a transaction on any of them, so its public key has never appeared on-chain. It is safe for now — keep watching before you spend.",
+          action: "No action needed yet — keep watching before you spend.",
+        };
+      }
       return {
         headline: "Safe for now",
         text:
@@ -336,8 +357,14 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
     default:
       return {
         headline: "Couldn't verify",
-        text: "The lookup could not verify this address. Check the format or try again.",
-        action: "Retry the check in a moment.",
+        text:
+          res.chain === "trx"
+            ? "Tron addresses (starting with T, 34 chars) are not currently supported. Salvus supports BTC, ETH/EVM L2s, and SOL."
+            : "The lookup could not verify this address. Check the format or try again.",
+        action:
+          res.chain === "trx"
+            ? "Use a BTC, ETH (incl. Base/Arbitrum/Optimism/Polygon), or SOL address."
+            : "Retry the check in a moment.",
       };
   }
 }
@@ -427,6 +454,7 @@ function CoinMark({ chain, size = 16 }: { chain: string; size?: number }) {
   // Readiness ids map onto the canonical coin keys.
   if (c === "bitcoin") c = "btc";
   if (c === "ethereum") c = "eth";
+  if (c === "evm") c = "eth";
   if (c === "solana") c = "sol";
   if (c === "btc") {
     return (
@@ -1192,7 +1220,9 @@ export default function Home() {
     try {
       const res = await lookupAddress(trimmed);
       if (res.chain === "unknown") {
-        setError("Please enter a valid BTC, ETH, or SOL address.");
+        setError(
+          "Please enter a valid BTC, ETH (incl. Base/Arbitrum/Optimism/Polygon), or SOL address."
+        );
       } else {
         setResult(res);
         setVerdict(assessRisk(res.chain, res.address, res.hasSpent, res.isContract));
@@ -2007,7 +2037,14 @@ export default function Home() {
                         v: result ? result.address : "—",
                         mono: true,
                       },
-                      { k: "Chain", v: result ? result.chain.toUpperCase() : "—" },
+                      {
+                        k: "Chain",
+                        v: result
+                          ? result.chain === "eth"
+                            ? "EVM"
+                            : result.chain.toUpperCase()
+                          : "—",
+                      },
                     ].map((row) => (
                       <div
                         key={row.k}
@@ -2815,7 +2852,7 @@ export default function Home() {
 
                 <div className="mt-4 flex items-center gap-2">
                   <span className="shrink-0 rounded-md border border-edge bg-pill px-2 py-0.5 text-[11px] font-semibold uppercase text-fg">
-                    {result.chain}
+                    {result.chain === "eth" ? "EVM" : result.chain}
                   </span>
                   <span className="font-mono-app min-w-0 flex-1 break-all text-xs text-faint">
                     {shortAddr}

@@ -123,6 +123,137 @@ const MALFORMED_BECH32 = "bc1qnotavalidaddress";
   check("short eth address -> unknown chain", res.chain, "unknown");
 }
 
+// 7. Tron address (T + 34 base58) -> chain "trx", never Solana, and the
+// verdict is unknown with no RPC calls.
+{
+  const { calls } = stubFetch(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({}),
+  }));
+  const TRON = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"; // 34 base58 chars
+  const res = await lookupAddress(TRON);
+  check("tron address -> trx chain", res.chain, "trx");
+  check("tron lookup -> hasSpent null", res.hasSpent, null);
+  check(
+    "tron -> unknown verdict, never exposed",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract),
+    "unknown",
+  );
+  check("tron lookup makes no RPC calls", calls.length, 0);
+}
+
+// 8. EVM address queried across all five chains: activity on Base and
+// Arbitrum -> exposed, with per-chain details.
+{
+  const EVM = "0x1111111111111111111111111111111111111111";
+  const nonceFor = (url: string) => {
+    const spent = url.includes("base-rpc") || url.includes("arbitrum");
+    return { result: spent ? "0x5" : "0x0" };
+  };
+  stubFetch(async (url) => {
+    if (!url.includes("rpc.publicnode.com")) {
+      return { ok: true, status: 200, json: async () => ({ result: "0x0" }) };
+    }
+    const method = url; // nonce/code share the url; parse via call order below
+    void method;
+    return { ok: true, status: 200, json: async () => nonceFor(url) };
+  });
+  // eth_getCode must return "0x"; override by inspecting the request body.
+  globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+    const body = JSON.stringify(init?.body ?? "") as string;
+    const isCode = body.includes("eth_getCode");
+    if (isCode) {
+      return { ok: true, status: 200, json: async () => ({ result: "0x" }) };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => nonceFor(String(url)),
+    };
+  }) as typeof fetch;
+  const res = await lookupAddress(EVM);
+  check("evm address -> eth chain", res.chain, "eth");
+  check("evm activity on any chain -> spent true", res.hasSpent, true);
+  check(
+    "evm activity -> exposed verdict",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract),
+    "exposed",
+  );
+  check("evmDetails has 5 chains", res.evmDetails?.length, 5);
+  check(
+    "evmDetails reports per-chain nonce",
+    res.evmDetails?.find((d) => d.chain === "base")?.nonce,
+    5,
+  );
+  check(
+    "evmDetails ethereum nonce is 0",
+    res.evmDetails?.find((d) => d.chain === "ethereum")?.nonce,
+    0,
+  );
+}
+
+// 9. Fresh EVM address: all five chains succeed with nonce 0 -> safe_for_now.
+{
+  globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+    const body = JSON.stringify(init?.body ?? "") as string;
+    if (body.includes("eth_getCode")) {
+      return { ok: true, status: 200, json: async () => ({ result: "0x" }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ result: "0x0" }) };
+  }) as typeof fetch;
+  const res = await lookupAddress("0x2222222222222222222222222222222222222222");
+  check("fresh evm address -> spent false", res.hasSpent, false);
+  check(
+    "fresh evm -> safe_for_now",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract),
+    "safe_for_now",
+  );
+}
+
+// 10. One EVM chain fails and nothing confirms activity -> null, never safe.
+{
+  globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+    const body = JSON.stringify(init?.body ?? "") as string;
+    if (body.includes("eth_getCode")) {
+      return { ok: true, status: 200, json: async () => ({ result: "0x" }) };
+    }
+    if (String(url).includes("polygon")) {
+      return { ok: false, status: 500, json: async () => ({}) };
+    }
+    return { ok: true, status: 200, json: async () => ({ result: "0x0" }) };
+  }) as typeof fetch;
+  const res = await lookupAddress("0x3333333333333333333333333333333333333333");
+  check("partial EVM failure -> hasSpent null", res.hasSpent, null);
+  check(
+    "partial EVM failure -> unknown verdict",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract),
+    "unknown",
+  );
+}
+
+// 11. EIP-7702 delegated EOA (code 0xef0100...) is an account, not a contract.
+{
+  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+    const body = JSON.stringify(init?.body ?? "") as string;
+    if (body.includes("eth_getCode")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ result: "0xef0100a9d4b74f3a28e0b4f5f1b1e2b3c4d5e6f70809" }),
+      };
+    }
+    return { ok: true, status: 200, json: async () => ({ result: "0x1" }) };
+  }) as typeof fetch;
+  const res = await lookupAddress("0x4444444444444444444444444444444444444444");
+  check("EIP-7702 code -> not a contract", res.isContract, false);
+  check(
+    "EIP-7702 with activity -> exposed",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract),
+    "exposed",
+  );
+}
+
 globalThis.fetch = realFetch;
 
 console.log(`\n${passed} passed, ${failed} failed`);
