@@ -939,12 +939,18 @@ export default function Home() {
 
   
   // Scroll reveal: arm the hidden state after mount, then fade each .reveal
-// element up once it enters the viewport. Elements added later (news rows,
-// view switches) are picked up by a MutationObserver scan. No
-// IntersectionObserver support means everything stays visible.
+// element up once it enters the viewport. A per-effect-run set (not a DOM
+// flag) lets re-runs re-observe elements that never revealed. No
+// IntersectionObserver support, or a stalled observer, falls back to showing
+// everything so content can never stay invisible.
 useEffect(() => {
-  if (typeof IntersectionObserver === "undefined") return;
   document.body.classList.add("reveal-ready");
+  if (typeof IntersectionObserver === "undefined") {
+    document
+      .querySelectorAll<HTMLElement>(".reveal")
+      .forEach((el) => el.classList.add("reveal-in-view"));
+    return;
+  }
   const io = new IntersectionObserver(
     (entries) => {
       for (const e of entries) {
@@ -954,11 +960,12 @@ useEffect(() => {
         }
       }
     },
-    { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
+    { threshold: 0.05, rootMargin: "0px 0px -5% 0px" }
   );
+  const observed = new Set<HTMLElement>();
   const arm = (el: HTMLElement) => {
-    if (el.dataset.revealArmed) return;
-    el.dataset.revealArmed = "1";
+    if (observed.has(el) || el.classList.contains("reveal-in-view")) return;
+    observed.add(el);
     const sibs = el.parentElement
       ? Array.from(el.parentElement.children).filter((s) =>
           s.classList.contains("reveal")
@@ -975,9 +982,20 @@ useEffect(() => {
   scan();
   const mo = new MutationObserver(scan);
   mo.observe(document.body, { childList: true, subtree: true });
+  // Safety net: if the observer stalls on any device, reveal everything
+  // 1.5s after mount instead of leaving blank space behind.
+  const net = window.setTimeout(() => {
+    document
+      .querySelectorAll<HTMLElement>(".reveal:not(.reveal-in-view)")
+      .forEach((el) => {
+        el.style.transitionDelay = "0ms";
+        el.classList.add("reveal-in-view");
+      });
+  }, 1500);
   return () => {
     io.disconnect();
     mo.disconnect();
+    window.clearTimeout(net);
   };
 }, [view, gatePassed]);
 
