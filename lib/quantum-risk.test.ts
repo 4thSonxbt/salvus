@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { detectChain, assessRisk } from "./quantum-risk.ts";
+import { detectChain, assessRisk, getBitcoinAddressType } from "./quantum-risk.ts";
 
 let passed = 0;
 let failed = 0;
@@ -50,6 +50,37 @@ check(
   "unknown",
 );
 check("detectChain short eth -> unknown", detectChain("0x1234"), "unknown");
+
+// BIP-173 bech32 casing
+const BTC_UPPER = "BC1QY3TCHWJF2VTVHDFJDEJEX972P5YV2D4YV6627T";
+const BTC_LOWER = "bc1qy3tchwjf2vtvhdfjdejex972p5yv2d4yv6627t";
+check("detectChain upper bc1 -> btc", detectChain(BTC_UPPER), "btc");
+check("detectChain lower bc1 -> btc", detectChain(BTC_LOWER), "btc");
+check("upper bc1q type -> p2wpkh", getBitcoinAddressType(BTC_UPPER), "p2wpkh");
+check("lower bc1q type -> p2wpkh", getBitcoinAddressType(BTC_LOWER), "p2wpkh");
+check(
+  "upper bc1q unspent -> safe_for_now",
+  assessRisk("btc", BTC_UPPER, false),
+  "safe_for_now",
+);
+check(
+  "lower bc1q unspent -> safe_for_now",
+  assessRisk("btc", BTC_LOWER, false),
+  "safe_for_now",
+);
+const TAP_UPPER = "BC1P" + "X".repeat(58);
+check("detectChain upper bc1p -> btc", detectChain(TAP_UPPER), "btc");
+check("upper bc1p type -> taproot", getBitcoinAddressType(TAP_UPPER), "taproot");
+check("upper bc1p -> exposed", assessRisk("btc", TAP_UPPER, null), "exposed");
+check("mixed-case Bc1q -> unknown", detectChain("Bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"), "unknown");
+check("mixed-case bc1Q -> unknown", detectChain("bc1Qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"), "unknown");
+check("mixed-case type -> unknown", getBitcoinAddressType("Bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"), "unknown");
+check("mixed-case assessRisk -> unknown", assessRisk("unknown", "Bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq", false), "unknown");
+const BTC_UPPER_ZERO = "BC1QAR0SRRR7XF" + "KVY5L643LYDNW9RE59GTZZWF5MDQ";
+check("upper bc1q with 0 -> btc", detectChain(BTC_UPPER_ZERO), "btc");
+check("upper bc1q with 0 -> p2wpkh", getBitcoinAddressType(BTC_UPPER_ZERO), "p2wpkh");
+check("sol still sol", detectChain("Vote111111111111111111111111111111111111111"), "sol");
+check("sol base58 unaffected", detectChain(SOL), "sol");
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed === 0 ? 0 : 1;

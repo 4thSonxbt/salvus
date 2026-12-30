@@ -1,4 +1,4 @@
-import { detectChain } from "./quantum-risk.ts";
+import { detectChain, normalizeBech32 } from "./quantum-risk.ts";
 
 const FETCH_TIMEOUT_MS = 10_000;
 
@@ -55,10 +55,19 @@ function plausibleBtcAddress(addr: string): boolean {
   return /^[13][a-km-zA-HJ-NP-Z1-9]{24,33}$/.test(addr);
 }
 
+// Bech32 must reach Blockstream lowercased (BIP-173); mixed case is
+// invalid and must never be queried. Returns null for mixed-case input.
+function btcQueryAddress(addr: string): string | null {
+  const trimmed = addr.trim();
+  if (!/^bc1/i.test(trimmed)) return trimmed;
+  return normalizeBech32(trimmed);
+}
+
 export async function checkBitcoinSpent(address: string): Promise<boolean | null> {
-  if (!plausibleBtcAddress(address)) return null;
+  const queryAddr = btcQueryAddress(address);
+  if (queryAddr === null || !plausibleBtcAddress(queryAddr)) return null;
   const data = (await fetchJson(
-    `https://blockstream.info/api/address/${encodeURIComponent(address)}`
+    `https://blockstream.info/api/address/${encodeURIComponent(queryAddr)}`
   )) as { chain_stats?: { spent_txo_count?: number } } | null;
   // Fail-safe: fetch failure, non-200, unparseable body, or a Blockstream
   // error object must yield null ("couldn't verify"), never false ("safe").
@@ -165,36 +174,51 @@ export async function checkSolana(address: string): Promise<{ spent: boolean | n
 
 export function lookupAddress(address: string): Promise<LookupResult> {
   const trimmed = address.trim();
-  const chain = detectChain(trimmed);
-  const key = `${chain}:${trimmed}`;
+  // Bech32 lookups always use the normalized lowercase form (Blockstream
+  // requires it); mixed-case bech32 is invalid and resolves to unknown.
+  let normalized = trimmed;
+  if (/^bc1/i.test(trimmed)) {
+    const norm = normalizeBech32(trimmed);
+    if (norm === null) {
+      return Promise.resolve({
+        chain: "unknown",
+        address: trimmed,
+        hasSpent: null,
+        isContract: false,
+      });
+    }
+    normalized = norm;
+  }
+  const chain = detectChain(normalized);
+  const key = `${chain}:${normalized}`;
   const cached = cache.get(key);
   if (cached) return cached;
 
   const promise = (async (): Promise<LookupResult> => {
-    if (chain === "btc") {
-      const hasSpent = await checkBitcoinSpent(trimmed);
-      return { chain, address: trimmed, hasSpent, isContract: false };
-    }
-    if (chain === "eth") {
-      const { spent, isContract, details } = await checkEthereumAccount(trimmed);
-      return {
-        chain,
-        address: trimmed,
-        hasSpent: spent,
-        isContract,
-        evmDetails: details,
-      };
-    }
-    if (chain === "trx") {
-      // Tron is unsupported: report it as unverifiable rather than guessing.
-      return { chain, address: trimmed, hasSpent: null, isContract: false };
-    }
-    if (chain === "sol") {
-      const { spent } = await checkSolana(trimmed);
-      return { chain, address: trimmed, hasSpent: spent, isContract: false };
-    }
-    return { chain: "unknown", address: trimmed, hasSpent: null, isContract: false };
-  })();
+  if (chain === "btc") {
+    const hasSpent = await checkBitcoinSpent(normalized);
+    return { chain, address: normalized, hasSpent, isContract: false };
+  }
+  if (chain === "eth") {
+    const { spent, isContract, details } = await checkEthereumAccount(normalized);
+    return {
+      chain,
+      address: normalized,
+      hasSpent: spent,
+      isContract,
+      evmDetails: details,
+    };
+  }
+  if (chain === "trx") {
+    // Tron is unsupported: report it as unverifiable rather than guessing.
+    return { chain, address: normalized, hasSpent: null, isContract: false };
+  }
+  if (chain === "sol") {
+    const { spent } = await checkSolana(normalized);
+    return { chain, address: normalized, hasSpent: spent, isContract: false };
+  }
+  return { chain: "unknown", address: normalized, hasSpent: null, isContract: false };
+})();
 
   // Only cache definitive results: a failed lookup (hasSpent === null) must
   // not be sticky, or one transient RPC error poisons the address forever.
