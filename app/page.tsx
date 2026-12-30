@@ -382,71 +382,6 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
   }
 }
 
-function InfoHint({ label, text }: { label: string; text: string }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    function onClick(e: MouseEvent) {
-      if (
-        ref.current &&
-        e.target instanceof Node &&
-        !ref.current.contains(e.target)
-      ) {
-        setOpen(false);
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("click", onClick);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("click", onClick);
-    };
-  }, [open]);
-
-  return (
-    <span ref={ref} className="relative inline-flex">
-      <button
-        type="button"
-        aria-label={`About ${label}`}
-        aria-expanded={open}
-        onMouseEnter={() => setOpen(true)}
-        onMouseLeave={() => setOpen(false)}
-        onFocus={() => setOpen(true)}
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((o) => !o);
-        }}
-        className="focus-ring rounded-full text-[#94A3B8] transition-colors hover:text-[#64748B]"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          className="h-3.5 w-3.5"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 8h.01M12 11.5v4.5" />
-        </svg>
-      </button>
-      {open && (
-        <span
-          role="tooltip"
-          className="absolute left-1/2 top-full z-50 mt-2 w-max max-w-[280px] -translate-x-1/2 rounded-xl border border-[#E2E8F0] bg-white p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-[#334155] shadow-[0_4px_16px_rgba(15,23,42,0.1)]"
-        >
-          {text}
-        </span>
-      )}
-    </span>
-  );
-}
 
 function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -1142,6 +1077,7 @@ export default function Home() {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: count-up runs once per mount with the mount-time addrCount.
   }, [gatePassed]);
 
   // Readiness Index entrance sweep: scores and bars count up from 0 each
