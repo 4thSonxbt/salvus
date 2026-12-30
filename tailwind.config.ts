@@ -9,7 +9,6 @@ const config: Config = {
   extend: {
     fontFamily: {
       sans: ["var(--font-rethink-sans)", "sans-serif"],
-      doto: ["var(--font-doto)", "monospace"],
     },
       colors: {
         // Dark-first surfaces driven by CSS variables (see globals.css)

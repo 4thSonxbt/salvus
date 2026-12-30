@@ -4,9 +4,6 @@
 
 /* Light-only surface system — glossy blue-white, deep royal accents. */
 :root {
-  /* Doto loaded via Google Fonts link in layout.tsx (not in next/font). */
-  --font-doto: "Doto";
-
   --bg: 245 248 255; /* #F5F8FF */
   --panel: 255 255 255; /* sidebar pure white */
   --card: 255 255 255;
@@ -120,9 +117,13 @@ body {
 }
 
 .font-mono-app {
-  font-family: var(--font-doto), ui-monospace, monospace;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  /* Address text: Rethink Sans medium with monospace-like tracking. Doto was
+     illegible at 14px (dot-matrix strokes vanish at small sizes), so the
+     address uses the sans face with uniform tracking instead. */
+  font-family: var(--font-rethink-sans), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Visible keyboard focus on every control */

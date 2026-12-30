@@ -550,7 +550,7 @@ function MilestoneArt({ kind }: { kind: string }) {
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-doto text-[13px] font-bold uppercase tracking-[0.04em] text-[#1E40AF]">
+    <p className="text-xs font-semibold uppercase tracking-[0.05em] text-[#1E40AF]">
       {children}
     </p>
   );
@@ -687,7 +687,7 @@ function TickRing({ verdict }: { verdict: Verdict | null }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
         <Icon d={icons.shield} className="h-5 w-5 text-fg" />
-        <p className="font-doto font-bold text-3xl leading-none text-[#090E1A]">
+        <p className="font-bold text-3xl leading-none tracking-tight tabular-nums text-[#090E1A]">
           {cfg.pct === null ? riskDisplay(verdict) : `${Math.round(animPct)}%`}
         </p>
         <p
@@ -1421,7 +1421,7 @@ useEffect(() => {
           className="gate-streaks-bg pointer-events-none absolute inset-0"
         />
         <div className="relative mx-auto flex w-full max-w-[640px] flex-1 flex-col items-center justify-center text-center">
-          <p className="font-doto text-[12px] font-bold uppercase tracking-[0.04em] text-white/60">
+          <p className="text-xs font-semibold uppercase tracking-[0.05em] text-white/60">
             Vol. 01
           </p>
           <h1 className="mt-2 text-6xl uppercase tracking-tight text-white sm:text-7xl">
@@ -1796,7 +1796,7 @@ useEffect(() => {
                 <div>
                   <div className="flex items-center gap-2">
   <Eyebrow>Salvus · Quantum Exposure</Eyebrow>
-  <span className="font-doto text-[11px] font-bold uppercase tracking-[0.04em] text-[#64748B]">
+  <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#64748B]">
     Vol. 01
   </span>
 </div>
@@ -1876,7 +1876,7 @@ useEffect(() => {
           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] transition-colors duration-300 ${
             activeMetric === "risk" && !metricFading
               ? "bg-white/20 text-white"
-              : "border border-edge bg-pill text-faint"
+              : "border border-edge bg-pill text-[#475569]"
           }`}
         >
           <span
@@ -1951,7 +1951,7 @@ useEffect(() => {
         </span>
         <div className="relative">
           <p
-            className={`pr-10 font-doto text-[13px] font-bold uppercase tracking-[0.04em] transition-colors ${
+            className={`pr-10 text-xs font-semibold uppercase tracking-[0.05em] transition-colors ${
               on ? "text-white" : "text-[#1E40AF]"
             }`}
             style={{ transitionDuration: fadeDur }}
@@ -1959,7 +1959,7 @@ useEffect(() => {
             {m.label}
           </p>
           <p
-            className={`mt-2 font-doto font-bold text-[34px] leading-none tabular-nums transition-colors ${
+            className={`mt-2 font-bold text-[34px] leading-none tracking-tight tabular-nums transition-colors ${
               on ? "text-white" : "text-fg"
             }`}
             style={{ transitionDuration: fadeDur }}
@@ -1996,14 +1996,14 @@ useEffect(() => {
                   <Eyebrow>Network Reference</Eyebrow>
                   <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="font-doto font-bold text-[34px] leading-none">
+                      <p className="font-bold text-[34px] leading-none tracking-tight tabular-nums">
                         {refNums ? refNums.net : "27.1%"}
                       </p>
-                      <p className="mt-1.5 text-xs text-faint">
+                      <p className="mt-1.5 text-xs text-[#475569]">
                         Global Bitcoin Public-Key Exposure (Reference)
                       </p>
                     </div>
-                    <span className="text-[11px] text-faint">
+                    <span className="text-[11px] text-[#475569]">
                       Reference projection
                     </span>
                   </div>
@@ -2061,7 +2061,7 @@ useEffect(() => {
                             <CoinMark chain={row.label} size={14} />
                             {row.label}
                           </span>
-                          <span className="font-medium">{row.pct}%</span>
+                          <span className="font-semibold tabular-nums text-[#090E1A]">{row.pct}%</span>
                         </div>
                         <div className="h-2 rounded-full bg-pill">
                           <div
@@ -2084,7 +2084,7 @@ useEffect(() => {
                 </Card>
 
                 <Card className="reveal flex flex-col p-5">
-                  <p className="font-doto text-[13px] font-bold uppercase tracking-[0.04em] text-[#1E40AF]">Latest Check</p>
+                  <Eyebrow>Latest Check</Eyebrow>
                   <div key={verdict ?? "none"} className="reveal-in mt-3 flex-1">
                     {[
                       {
@@ -2387,7 +2387,7 @@ useEffect(() => {
                 key={f}
                 type="button"
                 onClick={() => setReadinessFilter(f)}
-                className={`focus-ring rounded-full px-3 py-1.5 font-doto font-bold text-xs tracking-[0.04em] ${
+                className={`focus-ring rounded-full px-3 py-1.5 font-semibold text-xs tracking-[0.05em] ${
                   readinessFilter === f
                     ? "bg-active text-royal"
                     : "text-faint"
@@ -2445,7 +2445,7 @@ useEffect(() => {
                           }
                         />
                       </span>
-                      <span className="rounded-md border border-edge bg-pill px-2 py-0.5 font-doto font-bold text-[11px] uppercase tracking-[0.04em] text-fg">
+                      <span className="rounded-md border border-edge bg-pill px-2 py-0.5 font-semibold text-[11px] uppercase tracking-[0.05em] text-fg">
                         {c.category}
                       </span>
                       <span className="text-sm text-fg">
@@ -2460,7 +2460,7 @@ useEffect(() => {
                     </span>
                   </div>
                   <div className="mt-3 flex items-center gap-3">
-                    <span className="w-11 shrink-0 text-right font-doto font-bold text-sm tracking-[0.04em] tabular-nums text-fg">
+                    <span className="w-11 shrink-0 text-right font-bold text-sm tracking-tight tabular-nums text-fg">
                       {Math.round(c.score * eased)}
                       <span className="ml-px text-[10px] font-normal text-faint">
                         %
@@ -2756,7 +2756,7 @@ useEffect(() => {
 
                 {/* 7 — Readiness Index */}
       <Card className="reveal p-5">
-        <p className="font-doto text-[13px] font-bold uppercase tracking-[0.04em] text-[#1E40AF]">7 · Readiness Index</p>
+        <Eyebrow>7 · Readiness Index</Eyebrow>
         <p className="mt-2 text-xs leading-relaxed text-faint">
           The Readiness Index in the sidebar is a curated scoreboard of public
           post-quantum migration status across major chains, with per-chain

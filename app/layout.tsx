@@ -8,8 +8,6 @@ const rethinkSans = Rethink_Sans({
   variable: "--font-rethink-sans",
   display: "swap",
 });
-// Doto is not in Next 14's bundled next/font/google list, so it is loaded
-// from Google Fonts directly; --font-doto is referenced by tailwind.config.
 
 export const metadata: Metadata = {
   title: "Salvus — Is your crypto quantum-safe?",
@@ -52,10 +50,6 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Doto:wght@400..900&display=swap"
-          rel="stylesheet"
-        />
       </head>
       <body className={`${rethinkSans.variable} antialiased`}>
         {children}
