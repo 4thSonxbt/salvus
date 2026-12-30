@@ -938,7 +938,50 @@ export default function Home() {
   }, []);
 
   
-  // Count-up for reference stats. First paint keeps final values (no
+  // Scroll reveal: arm the hidden state after mount, then fade each .reveal
+// element up once it enters the viewport. Elements added later (news rows,
+// view switches) are picked up by a MutationObserver scan. No
+// IntersectionObserver support means everything stays visible.
+useEffect(() => {
+  if (typeof IntersectionObserver === "undefined") return;
+  document.body.classList.add("reveal-ready");
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) {
+          e.target.classList.add("reveal-in-view");
+          io.unobserve(e.target);
+        }
+      }
+    },
+    { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
+  );
+  const arm = (el: HTMLElement) => {
+    if (el.dataset.revealArmed) return;
+    el.dataset.revealArmed = "1";
+    const sibs = el.parentElement
+      ? Array.from(el.parentElement.children).filter((s) =>
+          s.classList.contains("reveal")
+        )
+      : [];
+    const idx = sibs.indexOf(el);
+    el.style.transitionDelay = `${Math.min(Math.max(idx, 0) * 60, 180)}ms`;
+    io.observe(el);
+  };
+  const scan = () =>
+    document
+      .querySelectorAll<HTMLElement>(".reveal:not(.reveal-in-view)")
+      .forEach(arm);
+  scan();
+  const mo = new MutationObserver(scan);
+  mo.observe(document.body, { childList: true, subtree: true });
+  return () => {
+    io.disconnect();
+    mo.disconnect();
+  };
+}, [view, gatePassed]);
+
+// Count-up for reference stats. First paint keeps final values (no
   // hydration/layout jump); the sweep runs once per mount afterwards.
   const [refNums, setRefNums] = useState<{
     addr: string;
@@ -1275,7 +1318,10 @@ export default function Home() {
           className="gate-streaks-bg pointer-events-none absolute inset-0"
         />
         <div className="relative mx-auto flex w-full max-w-[640px] flex-1 flex-col items-center justify-center text-center">
-          <h1 className="text-6xl uppercase tracking-tight text-white sm:text-7xl">
+          <p className="font-doto text-[12px] font-bold uppercase tracking-[0.04em] text-white/60">
+            Vol. 01
+          </p>
+          <h1 className="mt-2 text-6xl uppercase tracking-tight text-white sm:text-7xl">
             Salvus
           </h1>
           <p className="mt-3 text-2xl tracking-tight text-white/90">
@@ -1645,7 +1691,12 @@ export default function Home() {
               {/* Top bar */}
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <Eyebrow>Salvus · Quantum Exposure</Eyebrow>
+                  <div className="flex items-center gap-2">
+  <Eyebrow>Salvus · Quantum Exposure</Eyebrow>
+  <span className="font-doto text-[11px] font-bold uppercase tracking-[0.04em] text-[#64748B]">
+    Vol. 01
+  </span>
+</div>
                   <h1 className="mt-2 text-[42px] leading-[1.05] tracking-[-0.05em] text-[#090E1A] sm:text-6xl lg:text-7xl xl:text-[96px]">
   Know your <span className="text-[#2563EB]">quantum</span> exposure.
 </h1>
@@ -1838,7 +1889,7 @@ export default function Home() {
 
               {/* Row 2: chart + ring column */}
               <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <Card className="bleed-bl p-5 lg:col-span-2">
+                <Card className="reveal bleed-bl p-5 lg:col-span-2">
                   <Eyebrow>Network Reference</Eyebrow>
                   <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -1857,7 +1908,7 @@ export default function Home() {
                 </Card>
 
                 <div className="flex flex-col gap-4">
-                  <Card className="bleed-tr p-5">
+                  <Card className="reveal bleed-tr p-5">
                     <Eyebrow>Quantum Safety</Eyebrow>
                     <div className="mt-1">
                       <TickRing verdict={verdict} />
@@ -1892,7 +1943,7 @@ export default function Home() {
 
               {/* Row 3: breakdown / latest check */}
               <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <Card className="p-5">
+                <Card className="reveal p-5">
                   <Eyebrow>Chain Breakdown</Eyebrow>
                   <p className="mt-1 text-xs text-faint">Global reference by chain</p>
                   <div className="mt-5 space-y-4">
@@ -1929,7 +1980,7 @@ export default function Home() {
                   </div>
                 </Card>
 
-                <Card className="flex flex-col p-5">
+                <Card className="reveal flex flex-col p-5">
                   <p className="font-doto text-[13px] font-bold uppercase tracking-[0.04em] text-[#1E40AF]">Latest Check</p>
                   <div key={verdict ?? "none"} className="reveal-in mt-3 flex-1">
                     {[
@@ -2014,7 +2065,7 @@ export default function Home() {
               </p>
               <div className="mt-5 space-y-3">
                 {MILESTONES.map((m) => (
-                  <Card key={m.title} className="flex items-center gap-4 p-4">
+                  <Card key={m.title} className="reveal flex items-center gap-4 p-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-lg border border-edge bg-pill px-2.5 py-1 text-xs font-semibold">
@@ -2079,7 +2130,7 @@ export default function Home() {
                 ) : (
                   <div className="mt-4 space-y-3">
                     {news.map((n) => (
-                      <Card key={n.link} className="p-4">
+                      <Card key={n.link} className="reveal p-4">
                         <a
                           href={n.link}
                           target="_blank"
@@ -2120,7 +2171,7 @@ export default function Home() {
 
               <div className="mt-4 flex min-h-[320px] flex-1 flex-col gap-3 overflow-y-auto rounded-2xl border border-edge bg-card p-4">
                 {messages.length === 0 && (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="reveal flex flex-wrap gap-2">
                     {CHIPS.map((chip) => (
                       <button
                         key={chip}
@@ -2212,7 +2263,7 @@ export default function Home() {
             across major ecosystems. Not live chain data.
           </p>
 
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="reveal mt-4 flex flex-wrap gap-2">
             {[
               `Chains tracked: ${READINESS.length}`,
               `PQC-native: ${READINESS.filter((c) => c.category === "PQC-native").length}`,
@@ -2227,7 +2278,7 @@ export default function Home() {
             ))}
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-1.5">
+          <div className="reveal mt-4 flex flex-wrap gap-1.5">
             {(["All", "L1", "L2", "PQC-native"] as const).map((f) => (
               <button
                 key={f}
@@ -2268,7 +2319,7 @@ export default function Home() {
               // fill so the number and the bar land together.
               const eased = 1 - Math.pow(1 - readinessProg, 3);
               return (
-                <Card key={c.id} className="p-5">
+                <Card key={c.id} className="reveal p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span
@@ -2402,7 +2453,7 @@ export default function Home() {
 
               <div className="mt-6 space-y-4">
                 {/* 1 — Why public key exposure matters */}
-                <Card className="p-5">
+                <Card className="reveal p-5">
                   <p className="text-sm text-fg">
                     1 · Why public key exposure matters
                   </p>
@@ -2494,7 +2545,7 @@ export default function Home() {
                 </Card>
 
                 {/* 2 — How Salvus checks an address */}
-                <Card className="p-5">
+                <Card className="reveal p-5">
                   <p className="text-sm text-fg">
                     2 · How Salvus checks an address
                   </p>
@@ -2527,7 +2578,7 @@ export default function Home() {
                 </Card>
 
                 {/* 3 — Verdict meanings */}
-                <Card className="p-5">
+                <Card className="reveal p-5">
                   <p className="text-sm text-fg">
                     3 · Verdict meanings
                   </p>
@@ -2551,7 +2602,7 @@ export default function Home() {
                 </Card>
 
                 {/* 4 — Supported chains */}
-                <Card className="p-5">
+                <Card className="reveal p-5">
                   <p className="text-sm text-fg">
                     4 · Supported chains
                   </p>
@@ -2573,7 +2624,7 @@ export default function Home() {
                 </Card>
 
                 {/* 5 — Limitations & disclaimer */}
-                <Card className="p-5">
+                <Card className="reveal p-5">
                   <p className="text-sm text-fg">
                     5 · Limitations &amp; disclaimer
                   </p>
@@ -2586,7 +2637,7 @@ export default function Home() {
                 </Card>
 
                 {/* 6 — Data & privacy */}
-                <Card className="p-5">
+                <Card className="reveal p-5">
                   <p className="text-sm text-fg">
                     6 · Data &amp; privacy
                   </p>
@@ -2601,7 +2652,7 @@ export default function Home() {
                 </Card>
 
                 {/* 7 — Readiness Index */}
-      <Card className="p-5">
+      <Card className="reveal p-5">
         <p className="font-doto text-[13px] font-bold uppercase tracking-[0.04em] text-[#1E40AF]">7 · Readiness Index</p>
         <p className="mt-2 text-xs leading-relaxed text-faint">
           The Readiness Index in the sidebar is a curated scoreboard of public
@@ -2613,7 +2664,7 @@ export default function Home() {
       </Card>
 
       {/* 8 — About Salvus */}
-                <Card className="p-5">
+                <Card className="reveal p-5">
                   <p className="text-sm text-fg">8 · About Salvus</p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
                     Salvus (Latin for safe) was built to make quantum exposure
