@@ -249,7 +249,7 @@ const VERDICT_DOCS = [
 {
  dot: "#F59E0B",
  name: "Couldn't verify",
-    body: "The lookup could not confirm exposure — an API/chain failure, or unsupported chains such as Tron (addresses starting with T, 34 chars). Salvus never guesses safe — if it cannot verify an address, it says so; verify manually or try again.",
+    body: "Couldn't verify — the lookup could not confirm this address. If it's a supported chain (BTC, ETH, L2s, or SOL), try again. If it's an unsupported chain such as Tron, use a BTC, ETH, L2, or SOL address instead. Salvus never guesses safe — if it cannot verify an address, it says so.",
   },
 ];
 
