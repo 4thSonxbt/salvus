@@ -1761,15 +1761,6 @@ useEffect(() => {
             <span className="text-lg font-bold uppercase tracking-wide">
               Salvus
             </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => passGate("dashboard")}
-                className="focus-ring rounded-full bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8]"
-              >
-                Launch Tool →
-              </button>
-            </div>
           </header>
 
           <section className="mx-auto mt-10 max-w-[720px] text-center sm:mt-14">
@@ -1780,20 +1771,16 @@ useEffect(() => {
               Know your <span className="text-[#2563EB]">quantum</span>{" "}
               exposure.
             </h1>
-            <p className="mt-4 text-base text-[#475569] sm:text-lg">
-              Check whether a BTC, ETH, L2, or SOL public key is already
-              exposed on-chain.
-            </p>
             <button
               type="button"
               onClick={() => passGate("dashboard")}
-              className="focus-ring mt-6 rounded-full bg-[#2563EB] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8]"
+              className="focus-ring mt-5 rounded-full bg-[#2563EB] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8]"
             >
               Launch Tool →
             </button>
             <p className="mt-3 text-xs text-[#64748B]">
-              Public address only · No wallet connection · Never asks for a
-              seed phrase
+              Public address only. No wallet connection. Never asks for a seed
+              phrase.
             </p>
           </section>
 
@@ -1931,28 +1918,19 @@ useEffect(() => {
             >
               <div className="w-full max-w-[320px] space-y-2">
                 <div className="ml-auto w-fit max-w-[80%] rounded-xl rounded-br-sm bg-[#EFF6FF] px-3 py-2 text-[11px] text-[#1D4ED8]">
-                  Is this address exposed?
+                  What is quantum security?
                 </div>
                 <div className="w-fit max-w-[85%] rounded-xl rounded-bl-sm border border-[#E5EAF2] bg-white px-3 py-2 text-[11px] text-[#334155] shadow-sm">
-                  At Risk means the public key is already on-chain.
+                  It protects crypto from future quantum computers that
+                  could derive private keys from exposed public keys.
                 </div>
               </div>
             </LandingCard>
           </div>
 
-          <div className="mt-10 flex justify-center">
-            <button
-              type="button"
-              onClick={() => passGate("dashboard")}
-              className="focus-ring rounded-full bg-[#2563EB] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8]"
-            >
-              Launch Tool →
-            </button>
-          </div>
-
           <footer className="py-8 text-center">
             <p className="text-xs text-[#64748B]">
-              © {new Date().getFullYear()} Salvus. All rights reserved.
+              © 2027 Salvus. All rights reserved.
             </p>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#64748B]">
               <button
@@ -1988,9 +1966,6 @@ useEffect(() => {
                 Terms &amp; privacy
               </button>
             </div>
-            <p className="mt-2 text-[10px] text-[#94A3B8]">
-              Not financial or security advice.
-            </p>
           </footer>
 
           {gateTermsOpen && (
