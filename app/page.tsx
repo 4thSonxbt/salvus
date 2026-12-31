@@ -475,6 +475,19 @@ function usePrefersReducedMotion() {
 
 /* ---------------- Coin marks (inline SVG, no deps) ---------------- */
 
+// Rule-based follow-up chips: max 2 short questions per answer topic.
+function followUpsFor(answer: string): string[] {
+  const a = answer.toLowerCase();
+  const out: string[] = [];
+  if (/taproot|exposed|public key/.test(a)) out.push("How do I migrate safely?", "What makes a key exposed?");
+  else if (/post-quantum|pqc|ml-dsa|slh-dsa/.test(a)) out.push("What are ML-DSA and SLH-DSA?", "When is the migration window?");
+  else if (/solana/.test(a)) out.push("Why is Solana always exposed?");
+  else if (/tron/.test(a)) out.push("Which chains are supported?");
+  else if (/evm|ethereum|base|arbitrum|optimism|polygon|l2/.test(a)) out.push("Which chains does Salvus check?", "What is an EVM L2?");
+  else if (/2027|migration|window/.test(a)) out.push("What is the 2027 window?");
+  return out.slice(0, 2);
+}
+
 const CHAIN_LOGOS: Record<string, string> = {
   btc: "/logos/bitcoin.png",
   eth: "/logos/ethereum.png",
@@ -889,6 +902,13 @@ export default function Home() {
   const [messages, setMessages] = useState<
     { role: "user" | "salvus"; text: string }[]
   >([]);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+
+  function copyAnswer(idx: number, text: string) {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopiedIdx(idx);
+    window.setTimeout(() => setCopiedIdx((c) => (c === idx ? null : c)), 1500);
+  }
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
   const [aiLive, setAiLive] = useState<boolean | null>(null);
@@ -934,7 +954,25 @@ export default function Home() {
     const text = q.trim();
     if (!text || sending) return;
     chatAbort.current?.abort();
-    cancelTyping();
+    cancelTyping();// Recent conversation so follow-ups like "Why is that?" keep context
+
+    // (capped to the last 10 turns for token/cost control).
+
+    const history = messages
+
+      .filter((mm) => !mm.text.startsWith("Connection problem"))
+
+      .slice(-10)
+
+      .map((mm) => ({
+
+        role: mm.role === "user" ? "user" : "assistant",
+
+        content: mm.text,
+
+      }));
+
+
     const ctrl = new AbortController();
     chatAbort.current = ctrl;
     setQuestion("");
@@ -945,7 +983,7 @@ export default function Home() {
       const res = await fetch("/api/ask-salvus", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: text }),
+        body: JSON.stringify({ question: text, history }),
         signal: ctrl.signal,
       });
       const data = await res.json();
@@ -2368,93 +2406,158 @@ useEffect(() => {
             <div className="mx-auto flex max-w-2xl flex-col">
               <div>
                 <h2 className="text-xl tracking-tight">Ask Salvus</h2>
-                <p className="mt-1 text-[13px] text-faint">
-                  Quantum cryptography &amp; Salvus assistant
+                <p className="mt-1 text-xs text-faint">
+                  Questions about quantum cryptography, Salvus, or wallet
+                  privacy.
                 </p>
               </div>
-
+              {aiLive === true && (
+                <p className="mt-2 inline-flex items-center gap-1.5 self-start rounded-full border border-safe/30 bg-safe/10 px-2.5 py-1 text-[11px] text-safe">
+                  <span
+                    className="live-orb h-1.5 w-1.5 rounded-full bg-emerald-500"
+                    aria-hidden="true"
+                  />
+                  Salvus AI — live answers
+                </p>
+              )}
               {aiLive === false && (
-                <p className="mt-3 rounded-xl border border-edge bg-pill px-3 py-2 text-[11px] leading-relaxed text-faint">
-                  Ask Salvus live AI is not configured yet (add GEMINI_API_KEY).
-                  Showing curated answers.
+                <p className="mt-2 inline-flex items-center gap-1.5 self-start rounded-full border border-edge bg-pill px-2.5 py-1 text-[11px] text-faint">
+                  Salvus AI — guided answers (AI service unavailable)
                 </p>
               )}
 
-              <div className="mt-4 flex min-h-[320px] flex-1 flex-col gap-3 overflow-y-auto rounded-2xl border border-edge bg-card p-4">
-                {messages.length === 0 && (
-                  <div className="reveal flex flex-wrap gap-2">
-                    {CHIPS.map((chip) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        onClick={() => sendQuestion(chip)}
-                        className="focus-ring rounded-full border border-edge bg-pill px-3 py-1.5 text-xs text-fg transition hover:border-royal/50 hover:text-royal"
-                      >
-                        {chip}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {messages.map((m, i) => (
-                  <div
-                    key={i}
-                    className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
-                  >
+              {/* Chat panel: scroll area on top, input pinned at the bottom */}
+              <div className="mt-4 flex min-h-[420px] flex-col rounded-2xl border border-edge bg-card p-4">
+                <div className="flex-1 overflow-y-auto">
+                  {messages.length === 0 && (
+                    <div className="flex h-full flex-col items-start justify-center gap-3 py-6">
+                      <p className="text-xs text-faint">
+                        Ask about quantum cryptography or how Salvus works.
+                      </p>
+                      {CHIPS.map((question) => (
+                        <button
+                          key={question}
+                          type="button"
+                          onClick={() => sendQuestion(question)}
+                          className="focus-ring w-full rounded-xl border border-edge bg-pill px-3.5 py-2.5 text-left text-xs text-fg transition hover:border-royal hover:text-royal"
+                        >
+                          {question}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {messages.map((m, i) => (
                     <div
-                      className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                      key={i}
+                      className={`mb-3 flex ${
                         m.role === "user"
-                          ? "bg-royal text-white"
-                          : "border border-edge bg-pill text-fg"
+                          ? "justify-end"
+                          : "justify-start"
                       }`}
                     >
-                      {m.role === "salvus" && typed && typed.idx === i ? (
-                        <span>
-                          {m.text.slice(0, typed.n)}
-                          <span
-                            className="cursor-blink ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 bg-royal"
-                            aria-hidden="true"
-                          />
+                      <div
+                        className={`flex max-w-[80%] flex-col ${
+                          m.role === "user" ? "items-end" : "items-start"
+                        }`}
+                      >
+                        <div
+                          className={`whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                            m.role === "user"
+                              ? "rounded-br-md bg-royal text-white"
+                              : "rounded-bl-md border border-edge bg-pill text-fg"
+                          }`}
+                        >
+                          {m.role === "salvus" && typed && typed.idx === i ? (
+                            <span>
+                              {m.text.slice(0, typed.n)}
+                              <span
+                                className="cursor-blink ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 bg-royal"
+                                aria-hidden="true"
+                              />
+                            </span>
+                          ) : (
+                            m.text
+                          )}
+                        </div>
+                        {m.role === "salvus" && (
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                            {(!typed || typed.idx !== i) && (
+                              <button
+                                type="button"
+                                onClick={() => copyAnswer(i, m.text)}
+                                className="focus-ring inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-faint transition hover:text-royal"
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  className="h-3 w-3"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  aria-hidden="true"
+                                >
+                                  <rect x="9" y="9" width="11" height="11" rx="2" />
+                                  <path
+                                    d="M5 15V5a2 2 0 0 1 2-2h10"
+                                    strokeLinecap="round"
+                                  />
+                                </svg>
+                                {copiedIdx === i ? "Copied!" : "Copy"}
+                              </button>
+                            )}
+                            {(!typed || typed.idx !== i) &&
+                              !m.text.startsWith("Connection problem") &&
+                              followUpsFor(m.text).map((f) => (
+                                <button
+                                  key={f}
+                                  type="button"
+                                  disabled={sending}
+                                  onClick={() => sendQuestion(f)}
+                                  className="focus-ring rounded-full border border-edge bg-card px-2.5 py-1 text-[11px] text-royal transition hover:border-royal disabled:opacity-50"
+                                >
+                                  {f}
+                                </button>
+                              ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  {sending && (
+                    <div className="flex justify-start">
+                      <div className="flex items-center gap-2 rounded-2xl border border-edge bg-pill px-3.5 py-2.5 text-sm text-faint">
+                        <span>Salvus AI is thinking</span>
+                        <span className="flex items-center gap-1" aria-hidden="true">
+                          <span className="think-dot h-1.5 w-1.5 rounded-full bg-royal" />
+                          <span className="think-dot h-1.5 w-1.5 rounded-full bg-royal" />
+                          <span className="think-dot h-1.5 w-1.5 rounded-full bg-royal" />
                         </span>
-                      ) : (
-                        m.text
-                      )}
+                      </div>
                     </div>
-                  </div>
-                ))}
-                {sending && (
-                  <div className="flex justify-start">
-                    <div className="flex items-center gap-2 rounded-2xl border border-edge bg-pill px-3.5 py-2.5 text-sm text-faint">
-                      <span>Salvus AI is thinking</span>
-                      <span className="flex items-center gap-1" aria-hidden="true">
-                        <span className="think-dot h-1.5 w-1.5 rounded-full bg-royal" />
-                        <span className="think-dot h-1.5 w-1.5 rounded-full bg-royal" />
-                        <span className="think-dot h-1.5 w-1.5 rounded-full bg-royal" />
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
 
-              <div className="mt-3 flex items-center gap-2">
-                <input
-                  type="text"
-                  value={question}
-                  onChange={(e) => setQuestion(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") sendQuestion(question);
-                  }}
-                  placeholder="Ask about quantum cryptography…"
-                  disabled={sending}
-                  className="focus-ring h-11 min-w-0 flex-1 rounded-xl border border-edge bg-card px-3 text-sm placeholder:text-[13px] placeholder:text-faint disabled:opacity-60 sm:px-3.5 sm:placeholder:text-sm"
-                />
-                <button
-                  type="button"
-                  onClick={() => sendQuestion(question)}
-                  disabled={sending || !question.trim()}
-                  className="focus-ring h-11 rounded-xl bg-ink px-4 text-sm text-white transition hover:bg-royal disabled:opacity-50"
-                >
-                  Send
-                </button>
+                <div className="mt-3 flex items-center gap-2 border-t border-edge pt-3">
+                  <input
+                    type="text"
+                    value={question}
+                    onChange={(e) => setQuestion(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") sendQuestion(question);
+                    }}
+                    placeholder="Ask about quantum cryptography…"
+                    aria-label="Ask Salvus a question"
+                    disabled={sending}
+                    className="focus-ring h-11 min-w-0 flex-1 rounded-xl border border-edge bg-card px-3 text-sm placeholder:text-[13px] placeholder:text-faint disabled:opacity-60 sm:px-3.5 sm:placeholder:text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => sendQuestion(question)}
+                    disabled={sending || !question.trim()}
+                    className="focus-ring h-11 rounded-xl bg-ink px-4 text-sm text-white transition hover:bg-royal disabled:opacity-50"
+                  >
+                    Send
+                  </button>
+                </div>
               </div>
 
               <p className="mt-3 text-center text-[11px] text-faint">
