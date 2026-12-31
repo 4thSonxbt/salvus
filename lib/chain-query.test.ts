@@ -218,7 +218,7 @@ const MALFORMED_BECH32 = "bc1qnotavalidaddress";
     if (body.includes("eth_getCode")) {
       return { ok: true, status: 200, json: async () => ({ result: "0x" }) };
     }
-    if (String(url).includes("polygon")) {
+    if (/polygon|1rpc\.io\/matic/.test(String(url))) {
       return { ok: false, status: 500, json: async () => ({}) };
     }
     return { ok: true, status: 200, json: async () => ({ result: "0x0" }) };
@@ -359,7 +359,7 @@ globalThis.fetch = realFetch;
   globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
     const u = String(url);
     const body = JSON.stringify(init?.body ?? "") as string;
-    if (u.includes("polygon")) {
+    if (/polygon|1rpc\.io\/matic/.test(u)) {
       return { ok: false, status: 500, json: async () => ({}) };
     }
     if (body.includes("eth_getCode")) {
@@ -387,7 +387,7 @@ globalThis.fetch = realFetch;
     if (body.includes("eth_getCode")) {
       return { ok: true, status: 200, json: async () => ({ result: "0x" }) };
     }
-    const nonce = u.includes("eth.llamarpc.com") ? "0x5" : "0x0";
+    const nonce = u.includes("eth.drpc.org") || u.includes("cloudflare-eth.com") ? "0x5" : "0x0";
     return { ok: true, status: 200, json: async () => ({ result: nonce }) };
   }) as typeof fetch;
   const res = await lookupAddress("0x8888888888888888888888888888888888888888");
@@ -438,7 +438,7 @@ globalThis.fetch = realFetch;
   globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
     const u = String(url);
     const body = JSON.stringify(init?.body ?? "") as string;
-    if (u.includes("polygon")) {
+    if (/polygon|1rpc\.io\/matic/.test(u)) {
       return { ok: false, status: 500, json: async () => ({}) };
     }
     if (body.includes("eth_getCode")) {
@@ -458,6 +458,34 @@ globalThis.fetch = realFetch;
     "activity wins -> base listed active",
     res.evmDetails?.find((d) => d.chain === "base")?.nonce,
     3
+  );
+}
+
+// 16. Polygon primary fails on both attempts; backup answers nonce > 0 -> exposed.
+{
+  globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+    const u = String(url);
+    const body = JSON.stringify(init?.body ?? "") as string;
+    if (u.includes("polygon-bor-rpc.publicnode.com")) {
+      return { ok: false, status: 500, json: async () => ({}) };
+    }
+    if (body.includes("eth_getCode")) {
+      return { ok: true, status: 200, json: async () => ({ result: "0x" }) };
+    }
+    const backup = u.includes("polygon.drpc.org") || u.includes("1rpc.io/matic");
+    return { ok: true, status: 200, json: async () => ({ result: backup ? "0x2" : "0x0" }) };
+  }) as typeof fetch;
+  const res = await lookupAddress("0x" + "b".repeat(40));
+  check("polygon backup recovers -> spent true", res.hasSpent, true);
+  check(
+    "polygon backup recovers -> exposed verdict",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract),
+    "exposed"
+  );
+  check(
+    "polygon backup recovers -> polygon ok",
+    res.evmDetails?.find((d) => d.chain === "polygon")?.ok,
+    true
   );
 }
 

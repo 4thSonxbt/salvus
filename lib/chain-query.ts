@@ -87,9 +87,14 @@ export async function checkBitcoinSpent(address: string): Promise<boolean | null
 // Primary + backup RPC per network (no API keys). A single flaky or dead
 // endpoint must not hide an exposed result.
 const EVM_CHAINS: { name: EvmChainName; urls: string[] }[] = [
-  {
+    {
     name: "ethereum",
-    urls: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"],
+    // llamarpc removed 2026-12-31: returns Cloudflare 525 error pages.
+    urls: [
+      "https://ethereum-rpc.publicnode.com",
+      "https://eth.drpc.org",
+      "https://cloudflare-eth.com",
+    ],
   },
   {
     name: "base",
@@ -105,7 +110,13 @@ const EVM_CHAINS: { name: EvmChainName; urls: string[] }[] = [
   },
   {
     name: "polygon",
-    urls: ["https://polygon-bor-rpc.publicnode.com", "https://polygon-rpc.com"],
+    // polygon-rpc.com removed 2026-12-31: 401 'API key disabled';
+    // meowrpc.com dead (DNS). Both replacements probed OK 2026-12-31.
+    urls: [
+      "https://polygon-bor-rpc.publicnode.com",
+      "https://polygon.drpc.org",
+      "https://1rpc.io/matic",
+    ],
   },
 ];
 
