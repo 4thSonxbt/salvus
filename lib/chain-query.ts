@@ -84,12 +84,29 @@ export async function checkBitcoinSpent(address: string): Promise<boolean | null
 
 // EVM coverage: Ethereum plus the L2s that share its secp256k1 account
 // model. One 0x address is checked across all five concurrently.
-const EVM_CHAINS: { name: EvmChainName; url: string }[] = [
-  { name: "ethereum", url: "https://ethereum-rpc.publicnode.com" },
-  { name: "base", url: "https://base-rpc.publicnode.com" },
-  { name: "arbitrum", url: "https://arbitrum-one-rpc.publicnode.com" },
-  { name: "optimism", url: "https://optimism-rpc.publicnode.com" },
-  { name: "polygon", url: "https://polygon-bor-rpc.publicnode.com" },
+// Primary + backup RPC per network (no API keys). A single flaky or dead
+// endpoint must not hide an exposed result.
+const EVM_CHAINS: { name: EvmChainName; urls: string[] }[] = [
+  {
+    name: "ethereum",
+    urls: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"],
+  },
+  {
+    name: "base",
+    urls: ["https://base-rpc.publicnode.com", "https://mainnet.base.org"],
+  },
+  {
+    name: "arbitrum",
+    urls: ["https://arbitrum-one-rpc.publicnode.com", "https://arb1.arbitrum.io/rpc"],
+  },
+  {
+    name: "optimism",
+    urls: ["https://optimism-rpc.publicnode.com", "https://mainnet.optimism.io"],
+  },
+  {
+    name: "polygon",
+    urls: ["https://polygon-bor-rpc.publicnode.com", "https://polygon-rpc.com"],
+  },
 ];
 
 async function ethRpc(
@@ -141,20 +158,22 @@ async function checkEvmChainOnce(
   return { chain: name, nonce, isContract, ok: true };
 }
 
-// One retry with a short backoff: a single flaky RPC must not turn a valid
-// address into "couldn't verify". The retry result is what gets cached.
+// Per network: try the primary RPC (one retry with a short backoff), then
+// fall through to the backup RPC (also retried once). Only a genuine
+// ok:false from every endpoint marks the network as failed.
 async function checkEvmChain(
-  url: string,
+  urls: string[],
   name: EvmChainName,
   address: string
 ): Promise<EvmDetail> {
-  let detail = await checkEvmChainOnce(url, name, address);
-  if (!detail.ok) {
-    await new Promise((r) => setTimeout(r, 400));
-    const retry = await checkEvmChainOnce(url, name, address);
-    if (retry.ok) detail = retry;
+  for (const url of urls) {
+    let detail = await checkEvmChainOnce(url, name, address);
+    if (detail.ok) return detail;
+    await new Promise((r) => setTimeout(r, 300));
+    detail = await checkEvmChainOnce(url, name, address);
+    if (detail.ok) return detail;
   }
-  return detail;
+  return { chain: name, nonce: null, isContract: false, ok: false };
 }
 
 export async function checkEthereumAccount(address: string): Promise<{
@@ -164,11 +183,15 @@ export async function checkEthereumAccount(address: string): Promise<{
   evmPartial: boolean;
 }> {
   const details = await Promise.all(
-    EVM_CHAINS.map(({ name, url }) => {
+    EVM_CHAINS.map(({ name, urls }) => {
       const key = `evm:${name}:${address}`;
       let p = evmCache.get(key);
       if (!p) {
-        p = checkEvmChain(url, name, address);
+        p = checkEvmChain(urls, name, address).then((d) => {
+          // Never cache a hard failure: a later lookup must retry fresh.
+          if (!d.ok) evmCache.delete(key);
+          return d;
+        });
         evmCache.set(key, p);
       }
       return p;

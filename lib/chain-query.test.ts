@@ -377,5 +377,89 @@ globalThis.fetch = realFetch;
   );
 }
 
+// 13. Primary RPC fails on both attempts; backup answers nonce > 0 -> exposed.
+{
+  globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+    const u = String(url);
+    const body = JSON.stringify(init?.body ?? "") as string;
+    const primaryDead = u.includes("ethereum-rpc.publicnode.com");
+    if (primaryDead) return { ok: false, status: 500, json: async () => ({}) };
+    if (body.includes("eth_getCode")) {
+      return { ok: true, status: 200, json: async () => ({ result: "0x" }) };
+    }
+    const nonce = u.includes("eth.llamarpc.com") ? "0x5" : "0x0";
+    return { ok: true, status: 200, json: async () => ({ result: nonce }) };
+  }) as typeof fetch;
+  const res = await lookupAddress("0x8888888888888888888888888888888888888888");
+  check("backup recovers -> spent true", res.hasSpent, true);
+  check(
+    "backup recovers -> exposed verdict",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract),
+    "exposed"
+  );
+  check(
+    "backup recovers -> ethereum ok via backup",
+    res.evmDetails?.find((d) => d.chain === "ethereum")?.ok,
+    true
+  );
+  check(
+    "backup recovers -> ethereum nonce listed",
+    res.evmDetails?.find((d) => d.chain === "ethereum")?.nonce,
+    5
+  );
+}
+
+// 14. Every endpoint of one network fails, others show no activity ->
+// unknown with the partial-failure flag (never safe, never format wording).
+{
+  globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+    const u = String(url);
+    const body = JSON.stringify(init?.body ?? "") as string;
+    if (u.includes("base-rpc") || u.includes("mainnet.base.org")) {
+      return { ok: false, status: 500, json: async () => ({}) };
+    }
+    if (body.includes("eth_getCode")) {
+      return { ok: true, status: 200, json: async () => ({ result: "0x" }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ result: "0x0" }) };
+  }) as typeof fetch;
+  const res = await lookupAddress("0x9999999999999999999999999999999999999999");
+  check("all base endpoints fail -> hasSpent null", res.hasSpent, null);
+  check("all base endpoints fail -> evmPartial true", res.evmPartial, true);
+  check(
+    "all base endpoints fail -> base not ok",
+    res.evmDetails?.find((d) => d.chain === "base")?.ok,
+    false
+  );
+}
+
+// 15. One network shows activity while another fails -> exposed, not unknown.
+{
+  globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+    const u = String(url);
+    const body = JSON.stringify(init?.body ?? "") as string;
+    if (u.includes("polygon")) {
+      return { ok: false, status: 500, json: async () => ({}) };
+    }
+    if (body.includes("eth_getCode")) {
+      return { ok: true, status: 200, json: async () => ({ result: "0x" }) };
+    }
+    const nonce = u.includes("base-rpc") || u.includes("mainnet.base.org") ? "0x3" : "0x0";
+    return { ok: true, status: 200, json: async () => ({ result: nonce }) };
+  }) as typeof fetch;
+  const res = await lookupAddress("0xaaaa888888888888888888888888888888888888");
+  check("activity wins over failure -> spent true", res.hasSpent, true);
+  check(
+    "activity wins -> exposed verdict",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract),
+    "exposed"
+  );
+  check(
+    "activity wins -> base listed active",
+    res.evmDetails?.find((d) => d.chain === "base")?.nonce,
+    3
+  );
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed === 0 ? 0 : 1;
