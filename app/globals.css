@@ -287,3 +287,21 @@ body {
     transition: none;
   }
 }
+
+/* Help Center -> Documentation highlight (no layout shift: tint + ring only). */
+.doc-section {
+  scroll-margin-top: 20px;
+  transition:
+    background-color 500ms ease,
+    box-shadow 500ms ease;
+}
+
+.doc-highlight {
+  background-color: rgba(37, 99, 235, 0.08);
+  box-shadow:
+    0 0 0 1px #3b82f6,
+    0 8px 24px rgba(37, 99, 235, 0.18);
+  transition:
+    background-color 300ms ease,
+    box-shadow 300ms ease;
+}

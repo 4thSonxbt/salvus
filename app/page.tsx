@@ -509,7 +509,7 @@ function followUpsFor(answer: string): string[] {
 }
 
 const HELP_QA: { q: string; anchor: string }[] = [
-  { q: "What does At Risk mean?", anchor: "doc-verdict" },
+  { q: "What does At Risk mean?", anchor: "doc-verdicts" },
   { q: "Which chains does Salvus support?", anchor: "doc-chains" },
   { q: "Why does Salvus never ask for a seed phrase or private key?", anchor: "doc-privacy" },
 ];
@@ -692,12 +692,15 @@ function DeltaPill({ up, text }: { up: boolean; text: string }) {
 function Card({
   children,
   className = "",
+  id,
 }: {
   children: React.ReactNode;
   className?: string;
+  id?: string;
 }) {
   return (
     <div
+      id={id}
       className={`rounded-2xl border border-[#E2E8F0] bg-card shadow-[0_2px_10px_rgba(15,23,42,0.03)] ${className}`}
     >
       {children}
@@ -931,6 +934,10 @@ export default function Home() {
   const SAVED_KEY = "salvus-saved-checks";
   const [savedChecks, setSavedChecks] = useState<SavedCheck[]>([]);
   const [linkCopied, setLinkCopied] = useState(false);
+  // Docs section highlight (Help Center common questions).
+  const [docHighlight, setDocHighlight] = useState<string | null>(null);
+  const docHighlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(SAVED_KEY);
@@ -1430,15 +1437,41 @@ useEffect(() => {
     setGatePassed(true);
   }
   // Help Center questions jump straight to the matching Docs section.
+  // Help Center questions jump straight to the matching Docs section:
+  // switch view, smooth-scroll (instant under reduced motion) and tint
+  // the section card for 5 seconds before fading it back.
   function openDocsAt(anchor: string) {
-    setView("docs");
+  setView("docs");
+    if (docHighlightTimer.current) clearTimeout(docHighlightTimer.current);
+    setDocHighlight(anchor);
+    docHighlightTimer.current = setTimeout(() => {
+      setDocHighlight(null);
+      docHighlightTimer.current = null;
+    }, 5000);
     setTimeout(() => {
-    document.getElementById(anchor)?.scrollIntoView({
-    behavior: "smooth",
-    block: "start",
-    });
+      document.getElementById(anchor)?.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
     }, 60);
   }
+  // Highlight timers never outlive the component; leaving the Docs view
+  // clears the highlight, entering it must not.
+  useEffect(() => {
+    if (view !== "docs") {
+      if (docHighlightTimer.current) clearTimeout(docHighlightTimer.current);
+      docHighlightTimer.current = null;
+      setDocHighlight(null);
+    }
+  }, [view]);
+
+  // Unmount-only cleanup: a view switch must not cancel the highlight.
+  useEffect(() => {
+    return () => {
+      if (docHighlightTimer.current) clearTimeout(docHighlightTimer.current);
+      docHighlightTimer.current = null;
+    };
+  }, []);
 
 
   // Addresses-checked counter, persisted (baseline 1,340).
@@ -2992,8 +3025,10 @@ useEffect(() => {
                 </Card>
 
                 {/* 1 — Why public key exposure matters */}
-                <Card className="reveal p-5">
-                  <p className="text-sm text-fg">
+                <Card
+                  id="doc-exposure"
+                  className={`reveal p-5 doc-section ${docHighlight === "doc-exposure" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">
                     1 · Why public key exposure matters
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
@@ -3094,8 +3129,10 @@ creation, and every Solana address is a public key by design.
                 </Card>
 
                 {/* 2 — How Salvus checks an address */}
-                <Card className="reveal p-5">
-                  <p className="text-sm text-fg">
+                <Card
+                  id="doc-how-it-checks"
+                  className={`reveal p-5 doc-section ${docHighlight === "doc-how-it-checks" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">
                     2 · How Salvus checks an address
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
@@ -3129,8 +3166,10 @@ creation, and every Solana address is a public key by design.
                 </Card>
 
                 {/* 3 — Verdict meanings */}
-                <Card className="reveal p-5">
-                  <p id="doc-verdict" className="text-sm text-fg">
+                <Card
+                  id="doc-verdicts"
+                  className={`reveal p-5 doc-section ${docHighlight === "doc-verdicts" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">
                     3 · Verdict meanings
                   </p>
                   <div className="mt-3 divide-y divide-edge">
@@ -3153,8 +3192,10 @@ creation, and every Solana address is a public key by design.
                 </Card>
 
                 {/* 4 — Supported chains */}
-                <Card className="reveal p-5">
-                  <p id="doc-chains" className="text-sm text-fg">
+                <Card
+                  id="doc-chains"
+                  className={`reveal p-5 doc-section ${docHighlight === "doc-chains" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">
                     4 · Supported chains
                   </p>
                   <div className="mt-3 divide-y divide-edge">
@@ -3175,8 +3216,10 @@ creation, and every Solana address is a public key by design.
                 </Card>
 
                 {/* 5 — Limitations & disclaimer */}
-                <Card className="reveal p-5">
-                  <p className="text-sm text-fg">
+                <Card
+                  id="doc-limitations"
+                  className={`reveal p-5 doc-section ${docHighlight === "doc-limitations" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">
                     5 · Limitations &amp; disclaimer
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
@@ -3188,8 +3231,10 @@ creation, and every Solana address is a public key by design.
                 </Card>
 
                 {/* 6 — Data & privacy */}
-                <Card className="reveal p-5">
-                  <p id="doc-privacy" className="text-sm text-fg">
+                <Card
+                  id="doc-privacy"
+                  className={`reveal p-5 doc-section ${docHighlight === "doc-privacy" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">
                     6 · Data &amp; privacy
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
@@ -3215,8 +3260,10 @@ creation, and every Solana address is a public key by design.
       </Card>
 
       {/* 8 — About Salvus */}
-                <Card className="reveal p-5">
-                  <p className="text-sm text-fg">8 · About Salvus</p>
+                <Card
+                  id="doc-about"
+                  className={`reveal p-5 doc-section ${docHighlight === "doc-about" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">8 · About Salvus</p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
                     Salvus (Latin for safe) was built to make quantum exposure
                     understandable for every wallet holder before the
