@@ -294,27 +294,45 @@ body {
 .marquee-track {
   display: flex;
   width: max-content;
-  animation: salvus-marquee 15s linear infinite;
+  animation: salvus-marquee 9s linear infinite;
 }
 .marquee-track-reverse {
   animation-direction: reverse;
 }
 
+/* Logos fade into the card's left/right edges instead of hard-cutting. */
+.marquee-fade {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 10%,
+    black 90%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 10%,
+    black 90%,
+    transparent 100%
+  );
+}
+
 /* Speed lines pulse gently; both loops stay static under reduced motion. */
 @keyframes salvus-speed {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scaleX(0.92);
+  from {
+    opacity: 0.45;
+    transform: translateX(0) scaleX(0.88);
   }
-  50% {
+  to {
     opacity: 1;
-    transform: scaleX(1);
+    transform: translateX(14px) scaleX(1);
   }
 }
 .speed-line {
   transform-origin: left center;
-  animation: salvus-speed 2.4s ease-in-out infinite;
+  /* Fast alternating sweep so the card reads as "Super Fast". */
+  animation: salvus-speed 0.6s ease-in-out infinite alternate;
 }
 
 @media (prefers-reduced-motion: reduce) {

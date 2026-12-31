@@ -500,14 +500,14 @@ function MarqueeRow({ chains, reverse = false }: { chains: string[]; reverse?: b
       <div
         className={
           reverse
-            ? "marquee-track marquee-track-reverse gap-2"
-            : "marquee-track gap-2"
+            ? "marquee-track marquee-track-reverse"
+            : "marquee-track"
         }
       >
         {doubled.map((c, i) => (
           <span
             key={`${c}-${i}`}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5EAF2] bg-white"
+            className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5EAF2] bg-white"
           >
             <CoinMark chain={c} size={18} />
           </span>
@@ -1749,25 +1749,10 @@ useEffect(() => {
       <div className="min-h-screen bg-[#FAFBFD] text-[#0F172A]">
         <div className="mx-auto w-full max-w-[1080px] px-4 py-6 sm:px-6 sm:py-8">
           <header className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] text-sm font-bold text-white"
-              >
-                S
-              </span>
-              <span className="text-lg font-bold uppercase tracking-wide">
-                Salvus
-              </span>
-            </div>
+            <span className="text-lg font-bold uppercase tracking-wide">
+              Salvus
+            </span>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => passGate("docs")}
-                className="focus-ring rounded-full border border-[#E5EAF2] bg-white px-4 py-2 text-xs font-medium text-[#334155] shadow-sm transition hover:bg-pill"
-              >
-                FAQ
-              </button>
               <button
                 type="button"
                 onClick={() => passGate("dashboard")}
@@ -1778,30 +1763,12 @@ useEffect(() => {
             </div>
           </header>
 
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <a
-              href="https://x.com/4thsonxbt"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="focus-ring rounded-full bg-[#0F172A] px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#1E293B]"
-            >
-              Support on X
-            </a>
-            <button
-              type="button"
-              onClick={() => passGate("help")}
-              className="focus-ring rounded-full border border-[#E5EAF2] bg-white px-3.5 py-1.5 text-xs font-medium text-[#334155] shadow-sm transition hover:bg-pill"
-            >
-              Contact
-            </button>
-          </div>
-
           <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
             <LandingCard
               title="Chain Support"
               desc="Check BTC, ETH, L2s, and SOL for quantum exposure."
             >
-              <div className="w-full space-y-2">
+              <div className="marquee-fade w-full space-y-2">
                 <MarqueeRow
                   chains={["btc", "eth", "base", "arbitrum", "optimism"]}
                 />
