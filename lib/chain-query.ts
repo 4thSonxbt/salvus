@@ -111,13 +111,7 @@ export async function checkBitcoinP2PKFunded(
   const isP2PK = (v: P2PKOutput) =>
     v.scriptpubkey_type === "p2pk" ||
     (typeof v.scriptpubkey_hex === "string" && P2PK_HEX_RE.test(v.scriptpubkey_hex));
-  for (const tx of txs as Array<{
-    vout?: Array<{
-      scriptpubkey_address?: string;
-      scriptpubkey_type?: string;
-      scriptpubkey_hex?: string;
-    }>;
-  }>) {
+  for (const tx of txs as Array<{ vout?: P2PKVout[] }>) {
     for (const vout of tx.vout ?? []) {
       if (vout.scriptpubkey_address === queryAddr && isP2PK(vout)) return true;
     }
