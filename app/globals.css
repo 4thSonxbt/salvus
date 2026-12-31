@@ -77,30 +77,6 @@
   }
 }
 
-/* Gate: always-dark obsidian with vertical cobalt light streaks from the bottom. */
-.gate-streaks {
-  background: #05060a;
-}
-.gate-streaks-bg {
-  background-image:
-    /* base curtain glows */
-    radial-gradient(70rem 26rem at 50% 108%, rgba(29, 78, 216, 0.38), transparent 72%),
-    radial-gradient(40rem 15rem at 32% 108%, rgba(37, 99, 235, 0.26), transparent 72%),
-    radial-gradient(36rem 13rem at 74% 108%, rgba(29, 78, 216, 0.24), transparent 72%),
-    /* thin sharp beams with soft cyan/cobalt cores + wider soft glows */
-    radial-gradient(2px 75% at 8% 100%, rgba(56, 189, 248, 0.25) 0%, rgba(56, 189, 248, 0.55) 14%, transparent 75%),
-    radial-gradient(6px 48% at 14% 100%, rgba(37, 99, 235, 0.1) 0%, rgba(37, 99, 235, 0.34) 16%, transparent 75%),
-    radial-gradient(1.5px 68% at 22% 100%, rgba(37, 99, 235, 0.2) 0%, rgba(37, 99, 235, 0.5) 16%, transparent 75%),
-    radial-gradient(4px 60% at 31% 100%, rgba(29, 78, 216, 0.12) 0%, rgba(29, 78, 216, 0.4) 18%, transparent 75%),
-    radial-gradient(2.5px 78% at 41% 100%, rgba(56, 189, 248, 0.18) 0%, rgba(56, 189, 248, 0.42) 15%, transparent 75%),
-    radial-gradient(1.5px 52% at 48% 100%, rgba(56, 189, 248, 0.14) 0%, rgba(56, 189, 248, 0.34) 14%, transparent 75%),
-    radial-gradient(1.5px 62% at 57% 100%, rgba(37, 99, 235, 0.22) 0%, rgba(37, 99, 235, 0.55) 14%, transparent 75%),
-    radial-gradient(9px 56% at 66% 100%, rgba(29, 78, 216, 0.1) 0%, rgba(29, 78, 216, 0.36) 18%, transparent 75%),
-    radial-gradient(2px 72% at 76% 100%, rgba(56, 189, 248, 0.2) 0%, rgba(56, 189, 248, 0.48) 15%, transparent 75%),
-    radial-gradient(5px 44% at 84% 100%, rgba(37, 99, 235, 0.1) 0%, rgba(37, 99, 235, 0.3) 16%, transparent 75%),
-    radial-gradient(1.5px 58% at 91% 100%, rgba(37, 99, 235, 0.2) 0%, rgba(37, 99, 235, 0.5) 16%, transparent 75%);
-  background-repeat: no-repeat;
-}
 
 body {
   color: rgb(var(--fg));
@@ -304,4 +280,46 @@ body {
   transition:
     background-color 300ms ease,
     box-shadow 300ms ease;
+}
+
+/* Landing marquee rows: duplicated logo lists loop seamlessly at -50%. */
+@keyframes salvus-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: salvus-marquee 15s linear infinite;
+}
+.marquee-track-reverse {
+  animation-direction: reverse;
+}
+
+/* Speed lines pulse gently; both loops stay static under reduced motion. */
+@keyframes salvus-speed {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scaleX(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+.speed-line {
+  transform-origin: left center;
+  animation: salvus-speed 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .speed-line {
+    animation: none;
+  }
 }

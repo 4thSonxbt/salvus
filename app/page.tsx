@@ -472,6 +472,51 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
 }
 
 
+function LandingCard({
+  title,
+  desc,
+  children,
+}: {
+  title: string;
+  desc: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-2xl border border-[#E5EAF2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+      <div className="flex min-h-[130px] items-center justify-center pb-4">
+        {children}
+      </div>
+      <h3 className="text-sm font-bold text-[#0F172A]">{title}</h3>
+      <p className="mt-1 text-xs leading-relaxed text-[#64748B]">{desc}</p>
+    </div>
+  );
+}
+
+// One marquee row: the chain list is duplicated so the -50% loop is seamless.
+function MarqueeRow({ chains, reverse = false }: { chains: string[]; reverse?: boolean }) {
+  const doubled = [...chains, ...chains];
+  return (
+    <div className="overflow-hidden rounded-lg">
+      <div
+        className={
+          reverse
+            ? "marquee-track marquee-track-reverse gap-2"
+            : "marquee-track gap-2"
+        }
+      >
+        {doubled.map((c, i) => (
+          <span
+            key={`${c}-${i}`}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5EAF2] bg-white"
+          >
+            <CoinMark chain={c} size={18} />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(false);
   useEffect(() => {
@@ -1005,7 +1050,6 @@ export default function Home() {
   const [spinning, setSpinning] = useState(false);
   // Landing gate: null = undetermined (first paint), false = show gate.
   const [gatePassed, setGatePassed] = useState<boolean | null>(null);
-  const [gateTermsOpen, setGateTermsOpen] = useState(false);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [newsUpdatedAt, setNewsUpdatedAt] = useState<string | null>(null);
   const [newsBusy, setNewsBusy] = useState(false);
@@ -1702,83 +1746,202 @@ useEffect(() => {
 
   if (!gatePassed) {
     return (
-      <div className="gate-streaks relative flex min-h-screen flex-col overflow-hidden px-6 py-8 sm:px-10">
-        {/* Signature visual: vertical cobalt light streaks rising from the bottom */}
-        <div
-          aria-hidden="true"
-          className="gate-streaks-bg pointer-events-none absolute inset-0"
-        />
-        <div className="relative mx-auto flex w-full max-w-[640px] flex-1 flex-col items-center justify-center text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.05em] text-white/60">
-            Vol. 01
-          </p>
-          <h1 className="mt-2 text-6xl uppercase tracking-tight text-white sm:text-7xl">
-            Salvus
-          </h1>
-          <p className="mt-3 text-2xl tracking-tight text-white/90">
-            Know your quantum exposure.
-          </p>
-          <p className="mt-3 text-sm text-white/55">
-            Check whether your BTC, ETH, L2s, or SOL public key is already on-chain.
-          </p>
-          <button
-            type="button"
-            onClick={() => passGate()}
-            className="focus-ring mt-8 inline-flex items-center justify-center rounded-full bg-white px-6 py-2.5 text-sm text-[#05060A] shadow-sm transition hover:scale-[1.03] hover:brightness-110"
-          >
-            Dive in →
-          </button>
-        </div>
-        <div className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          <p className="text-xs text-white/40">AI inference via Gemini</p>
-          <div className="flex items-center gap-2 text-xs text-white/55">
-            <button
-              type="button"
-              onClick={() => passGate("docs")}
-              className="focus-ring hover:text-white"
-            >
-              Read our docs
-            </button>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => setGateTermsOpen(true)}
-              className="focus-ring hover:text-white"
-            >
-              Terms &amp; privacy
-            </button>
-          </div>
-        </div>
-
-        {gateTermsOpen && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-            onClick={() => setGateTermsOpen(false)}
-          >
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Terms and privacy"
-              className="w-full max-w-md rounded-2xl border border-edge bg-card p-5 text-left shadow-xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <p className="text-sm font-medium">Terms &amp; Privacy</p>
-              <p className="mt-3 text-sm leading-relaxed text-faint">
-                Salvus requires no account and no wallet connection. No private
-                keys or personal data are collected. Checks query public chain
-                APIs using only the address you enter. Not financial or security
-                advice.
-              </p>
+      <div className="min-h-screen bg-[#FAFBFD] text-[#0F172A]">
+        <div className="mx-auto w-full max-w-[1080px] px-4 py-6 sm:px-6 sm:py-8">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] text-sm font-bold text-white"
+              >
+                S
+              </span>
+              <span className="text-lg font-bold uppercase tracking-wide">
+                Salvus
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setGateTermsOpen(false)}
-                className="focus-ring mt-5 w-full rounded-xl border border-edge bg-pill px-3 py-2 text-xs transition hover:bg-active"
+                onClick={() => passGate("docs")}
+                className="focus-ring rounded-full border border-[#E5EAF2] bg-white px-4 py-2 text-xs font-medium text-[#334155] shadow-sm transition hover:bg-pill"
               >
-                Close
+                FAQ
+              </button>
+              <button
+                type="button"
+                onClick={() => passGate("dashboard")}
+                className="focus-ring rounded-full bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8]"
+              >
+                Launch Tool →
               </button>
             </div>
+          </header>
+
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <a
+              href="https://x.com/4thsonxbt"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="focus-ring rounded-full bg-[#0F172A] px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#1E293B]"
+            >
+              Support on X
+            </a>
+            <button
+              type="button"
+              onClick={() => passGate("help")}
+              className="focus-ring rounded-full border border-[#E5EAF2] bg-white px-3.5 py-1.5 text-xs font-medium text-[#334155] shadow-sm transition hover:bg-pill"
+            >
+              Contact
+            </button>
           </div>
-        )}
+
+          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
+            <LandingCard
+              title="Chain Support"
+              desc="Check BTC, ETH, L2s, and SOL for quantum exposure."
+            >
+              <div className="w-full space-y-2">
+                <MarqueeRow
+                  chains={["btc", "eth", "base", "arbitrum", "optimism"]}
+                />
+                <MarqueeRow
+                  reverse
+                  chains={["polygon", "sol", "btc", "eth", "base"]}
+                />
+                <MarqueeRow
+                  chains={[
+                    "arbitrum",
+                    "optimism",
+                    "polygon",
+                    "sol",
+                    "eth",
+                    "btc",
+                  ]}
+                />
+              </div>
+            </LandingCard>
+
+            <LandingCard
+              title="Nothing to install"
+              desc="Salvus runs in the browser. No download required."
+            >
+              <div className="w-full max-w-[320px] overflow-hidden rounded-xl border border-[#E5EAF2] bg-white shadow-sm">
+                <div className="flex items-center gap-1.5 border-b border-[#E5EAF2] px-3 py-2">
+                  <span className="h-2 w-2 rounded-full bg-[#EF4444]" />
+                  <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+                  <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
+                  <span className="ml-2 text-[10px] font-medium text-[#64748B]">
+                    salvus
+                  </span>
+                </div>
+                <div className="px-3 py-3">
+                  <div className="rounded-lg bg-[#F1F5F9] px-3 py-2 text-[11px] text-[#475569]">
+                    Paste a wallet address. No install.
+                  </div>
+                </div>
+              </div>
+            </LandingCard>
+
+            <LandingCard
+              title="Safe by Design"
+              desc="No wallet connection. Never asks for a seed phrase or private key."
+            >
+              <div className="relative w-full max-w-[320px]">
+                <div className="rounded-2xl border-2 border-dashed border-[#E5EAF2] px-4 pb-4 pt-6">
+                  <div className="grid grid-cols-4 gap-2">
+                    {["target", "key", "shield", "eye"].map((k) => (
+                      <span
+                        key={k}
+                        className="flex h-10 items-center justify-center rounded-lg border border-[#E5EAF2] bg-white text-[#2563EB]"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-4 w-4"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          aria-hidden="true"
+                        >
+                          {k === "target" && (
+                            <>
+                              <circle cx="12" cy="12" r="8" />
+                              <circle cx="12" cy="12" r="3" />
+                            </>
+                          )}
+                          {k === "key" && (
+                            <>
+                              <circle cx="8" cy="12" r="3" />
+                              <path d="M11 12h10M17 12v3M20 12v2" />
+                            </>
+                          )}
+                          {k === "shield" && (
+                            <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" />
+                          )}
+                          {k === "eye" && (
+                            <>
+                              <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z" />
+                              <circle cx="12" cy="12" r="2.5" />
+                            </>
+                          )}
+                        </svg>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <span className="absolute -top-3.5 left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border border-[#E5EAF2] bg-white text-[#0F172A] shadow-sm">
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-3.5 w-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <rect x="5" y="10" width="14" height="10" rx="2" />
+                    <path d="M8 10V7a4 4 0 018 0v3" />
+                  </svg>
+                </span>
+              </div>
+            </LandingCard>
+
+            <LandingCard
+              title="Super Fast"
+              desc="Scan a wallet in seconds and see the verdict right away."
+            >
+              <div className="w-full max-w-[320px] space-y-2.5 py-2">
+                {["0s", "0.4s", "0.8s"].map((delay, i) => (
+                  <div
+                    key={i}
+                    className="speed-line flex items-center gap-1.5"
+                    style={{ animationDelay: delay }}
+                  >
+                    <span className="h-0.5 flex-1 rounded-full bg-gradient-to-r from-[#2563EB] to-[#F59E0B]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
+                  </div>
+                ))}
+              </div>
+            </LandingCard>
+
+            <LandingCard
+              title="Quantum AI"
+              desc="Ask Salvus explains a verdict in plain language."
+            >
+              <div className="w-full max-w-[320px] space-y-2">
+                <div className="ml-auto w-fit max-w-[80%] rounded-xl rounded-br-sm bg-[#EFF6FF] px-3 py-2 text-[11px] text-[#1D4ED8]">
+                  Is this address exposed?
+                </div>
+                <div className="w-fit max-w-[85%] rounded-xl rounded-bl-sm border border-[#E5EAF2] bg-white px-3 py-2 text-[11px] text-[#334155] shadow-sm">
+                  At Risk means the public key is already on-chain.
+                </div>
+              </div>
+            </LandingCard>
+          </div>
+
+          <footer className="py-8 text-center text-xs text-[#64748B]">
+            © 2027 Salvus. All rights reserved.
+          </footer>
+        </div>
       </div>
     );
   }
