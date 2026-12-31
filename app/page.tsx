@@ -2083,10 +2083,14 @@ useEffect(() => {
                       </p>
                     </div>
                     <span className="text-[11px] text-[#475569]">
-                      Reference projection
-                    </span>
+                Illustrative projection
+              </span>
                   </div>
                   <TrendChart theme="light" />
+              <p className="mt-2 text-xs text-[#64748B]">
+                Illustrative projection toward the 2027 migration window. The
+                27.1% is a reference figure, not a point on this line.
+              </p>
                 </Card>
 
                 <div className="flex flex-col gap-4">
