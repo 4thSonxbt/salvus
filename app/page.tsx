@@ -3027,7 +3027,7 @@ useEffect(() => {
                 {/* 1 — Why public key exposure matters */}
                 <Card
                   id="doc-exposure"
-                  className={`reveal p-5 doc-section ${docHighlight === "doc-exposure" ? "doc-highlight" : ""}`}
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-exposure" ? "doc-highlight" : ""}`}
 >                  <p className="text-sm text-fg">
                     1 · Why public key exposure matters
                   </p>
@@ -3131,7 +3131,7 @@ creation, and every Solana address is a public key by design.
                 {/* 2 — How Salvus checks an address */}
                 <Card
                   id="doc-how-it-checks"
-                  className={`reveal p-5 doc-section ${docHighlight === "doc-how-it-checks" ? "doc-highlight" : ""}`}
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-how-it-checks" ? "doc-highlight" : ""}`}
 >                  <p className="text-sm text-fg">
                     2 · How Salvus checks an address
                   </p>
@@ -3168,7 +3168,7 @@ creation, and every Solana address is a public key by design.
                 {/* 3 — Verdict meanings */}
                 <Card
                   id="doc-verdicts"
-                  className={`reveal p-5 doc-section ${docHighlight === "doc-verdicts" ? "doc-highlight" : ""}`}
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-verdicts" ? "doc-highlight" : ""}`}
 >                  <p className="text-sm text-fg">
                     3 · Verdict meanings
                   </p>
@@ -3194,7 +3194,7 @@ creation, and every Solana address is a public key by design.
                 {/* 4 — Supported chains */}
                 <Card
                   id="doc-chains"
-                  className={`reveal p-5 doc-section ${docHighlight === "doc-chains" ? "doc-highlight" : ""}`}
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-chains" ? "doc-highlight" : ""}`}
 >                  <p className="text-sm text-fg">
                     4 · Supported chains
                   </p>
@@ -3218,7 +3218,7 @@ creation, and every Solana address is a public key by design.
                 {/* 5 — Limitations & disclaimer */}
                 <Card
                   id="doc-limitations"
-                  className={`reveal p-5 doc-section ${docHighlight === "doc-limitations" ? "doc-highlight" : ""}`}
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-limitations" ? "doc-highlight" : ""}`}
 >                  <p className="text-sm text-fg">
                     5 · Limitations &amp; disclaimer
                   </p>
@@ -3233,7 +3233,7 @@ creation, and every Solana address is a public key by design.
                 {/* 6 — Data & privacy */}
                 <Card
                   id="doc-privacy"
-                  className={`reveal p-5 doc-section ${docHighlight === "doc-privacy" ? "doc-highlight" : ""}`}
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-privacy" ? "doc-highlight" : ""}`}
 >                  <p className="text-sm text-fg">
                     6 · Data &amp; privacy
                   </p>
@@ -3262,7 +3262,7 @@ creation, and every Solana address is a public key by design.
       {/* 8 — About Salvus */}
                 <Card
                   id="doc-about"
-                  className={`reveal p-5 doc-section ${docHighlight === "doc-about" ? "doc-highlight" : ""}`}
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-about" ? "doc-highlight" : ""}`}
 >                  <p className="text-sm text-fg">8 · About Salvus</p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
                     Salvus (Latin for safe) was built to make quantum exposure
