@@ -280,7 +280,7 @@ export const SPENT_BTC_EXPLANATION =
   "This Bitcoin address has spent outputs, so its public key is already on-chain and exposed to future quantum attacks. A fresh Taproot address is not a safe destination because Taproot public keys are visible from creation — use a fresh bc1q (native SegWit) or 1… (legacy P2PKH) address that has never spent.";
 
 export const INVALID_ADDRESS_REASON =
-  "This doesn't look like a valid BTC, ETH, or SOL address. Check the format/checksum and try again.";
+  "This doesn't look like a valid BTC, ETH, L2, or SOL address. Check the format/checksum and try again.";
 
 export const INVALID_ADDRESS_ACTION =
   "Double-check the address or paste it again.";

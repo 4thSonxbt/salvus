@@ -13,12 +13,12 @@ export const metadata: Metadata = {
   title:
     "Salvus — Check whether your BTC, ETH, L2s, and SOL wallet is exposed to quantum attacks.",
   description:
-    "Check whether your BTC, ETH, L2s (Base, Arbitrum, Optimism, Polygon), and SOL wallet is exposed to quantum attacks.",
+    "Check whether your BTC, ETH, L2s, and SOL wallet is exposed to quantum attacks.",
   openGraph: {
     title:
       "Salvus — Check whether your BTC, ETH, L2s, and SOL wallet is exposed to quantum attacks.",
     description:
-      "Check whether your BTC, ETH, L2s (Base, Arbitrum, Optimism, Polygon), and SOL wallet is exposed to quantum attacks.",
+      "Check whether your BTC, ETH, L2s, and SOL wallet is exposed to quantum attacks.",
     type: "website",
     images: [
       {
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     title:
       "Salvus — Check whether your BTC, ETH, L2s, and SOL wallet is exposed to quantum attacks.",
     description:
-      "Check whether your BTC, ETH, L2s (Base, Arbitrum, Optimism, Polygon), and SOL wallet is exposed to quantum attacks.",
+      "Check whether your BTC, ETH, L2s, and SOL wallet is exposed to quantum attacks.",
     images: [
       {
         url: "/opengraph-image.png",
