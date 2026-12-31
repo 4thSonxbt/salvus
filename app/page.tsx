@@ -177,7 +177,15 @@ const icons = {
 
 /* ---------------- Nav ---------------- */
 
-const MILESTONES = [
+const MILESTONES: {
+  year: string;
+  status: string;
+  statusCls: string;
+  art: string;
+  title: string;
+  body: string;
+  source?: string;
+}[] = [
   {
     year: "2024",
     status: "Finalized",
@@ -194,7 +202,7 @@ const MILESTONES = [
     art: "roadmap",
     title: "Migration roadmaps & CSWP 29",
     body: "NIST and industry shift from standard-writing to concrete migration planning timelines.",
-    source: "https://csrc.nist.gov/news",
+    source: "https://nvlpubs.nist.gov/nistpubs/Cswp/nist.cswp.29.pdf",
   },
   {
     year: "2027",
@@ -203,7 +211,6 @@ const MILESTONES = [
     art: "window",
     title: "Projected post-quantum migration window",
     body: "2027 is a projected industry migration window for major chains to adopt post-quantum signatures. It is not a known Q-Day — no cryptographically relevant quantum computer (CRQC) exists today.",
-    source: "https://thequantuminsider.com",
   },
   {
     year: "Next",
@@ -249,19 +256,28 @@ const VERDICT_DOCS = [
 const CHAIN_DOCS = [
   {
     chain: "BTC",
+    name: "Bitcoin (BTC)",
     note: "Taproot and P2PK expose the key from the moment the address is created, by design; unspent P2PKH/P2WPKH stay hidden behind a hash.",
   },
   {
     chain: "EVM",
-    note: "0x addresses are checked across Ethereum, Base, Arbitrum, Optimism, and Polygon, since they share the same secp256k1 account model. EOAs are exposed after their first send on any of these chains; EIP-7702 delegated EOAs are treated as accounts.",
+    name: "Ethereum (ETH)",
+    note: "EOAs are exposed after their first send on any EVM network; EIP-7702 delegated EOAs are treated as accounts.",
+  },
+  {
+    chain: "EVM",
+    name: "Base · Arbitrum · Optimism · Polygon (EVM L2s)",
+    note: "Same 0x account model as Ethereum — one address is checked across all five EVM networks, and exposure on any one is exposure across all of them.",
   },
   {
     chain: "SOL",
+    name: "Solana (SOL)",
     note: "Every Solana address is an Ed25519 public key, so always exposed.",
   },
   {
     chain: "TRON",
-    note: "Not currently supported. Tron addresses (starting with T, 34 chars) are never checked or classified as Solana — they report as Couldn't verify.",
+    name: "Tron (not supported)",
+    note: "Tron addresses (starting with T, 34 chars) are never checked or classified as Solana — they report as Couldn't verify.",
   },
 ];
 
@@ -401,7 +417,7 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
         : "The lookup could not verify this address. Check the format or try again.",
         action:
           res.chain === "trx"
-            ? "Use a BTC, ETH (incl. Base/Arbitrum/Optimism/Polygon), or SOL address."
+            ? "Use a BTC, ETH, L2, or SOL address."
             : "Retry the check in a moment.",
       };
   }
@@ -1302,7 +1318,7 @@ useEffect(() => {
 
         setError(
 
-          "Please enter a valid BTC, ETH (incl. Base/Arbitrum/Optimism/Polygon), or SOL address."
+          "Please enter a valid BTC, ETH, L2, or SOL address."
 
         );
 
@@ -1489,7 +1505,7 @@ useEffect(() => {
             Know your quantum exposure.
           </p>
           <p className="mt-3 text-sm text-white/55">
-            Check whether your BTC, ETH, or SOL public key is already on-chain.
+            Check whether your BTC, ETH, L2s, or SOL public key is already on-chain.
           </p>
           <button
             type="button"
@@ -1866,7 +1882,7 @@ useEffect(() => {
                   </p>
                 </div>
                 <div className="hidden items-center gap-3 md:flex">
-                  <PillButton>BTC · ETH · SOL</PillButton>
+                  <PillButton>BTC · ETH · L2s · SOL</PillButton>
                   <PillButton>
                     <span className="live-orb" aria-hidden="true" />
                     Live on-chain data
@@ -2240,14 +2256,20 @@ useEffect(() => {
                       </div>
                       <p className="mt-2 text-sm font-medium">{m.title}</p>
                       <p className="mt-1 text-xs leading-relaxed text-faint">{m.body}</p>
-                      <a
-                        href={m.source}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="focus-ring mt-1.5 inline-block text-[11px] text-royal hover:text-[#1E40AF]"
-                      >
-                        Official source ↗
-                      </a>
+                      {m.source ? (
+                        <a
+                          href={m.source}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="focus-ring mt-1.5 inline-block text-[11px] text-royal hover:text-[#1E40AF]"
+                        >
+                          Official source ↗
+                        </a>
+                      ) : (
+                        <span className="mt-1.5 inline-block text-[11px] text-faint">
+                          Reference — projected
+                        </span>
+                      )}
                     </div>
                     <MilestoneArt kind={m.art} />
                   </Card>
@@ -2784,7 +2806,7 @@ creation, and every Solana address is a public key by design.
                           <CoinMark chain={c.chain} size={16} />
                         </span>
                         <div>
-                          <p className="text-xs text-fg">{c.chain}</p>
+                          <p className="text-xs text-fg">{c.name}</p>
                           <p className="mt-0.5 text-xs leading-relaxed text-faint">
                             {c.note}
                           </p>
@@ -2886,7 +2908,7 @@ creation, and every Solana address is a public key by design.
               onKeyDown={(e) => {
                 if (e.key === "Enter") runCheck(address);
               }}
-              placeholder="Paste a BTC, ETH, or SOL address"
+              placeholder="Paste a wallet address"
               disabled={loading}
               className="focus-ring font-mono-app h-11 w-full rounded-xl border border-edge bg-pill px-3.5 text-sm placeholder:text-faint disabled:opacity-60"
             />

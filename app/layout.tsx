@@ -10,13 +10,15 @@ const rethinkSans = Rethink_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Salvus — Is your crypto quantum-safe?",
+  title:
+    "Salvus — Check whether your BTC, ETH, L2s, and SOL wallet is exposed to quantum attacks.",
   description:
-    "Check whether your BTC, ETH, or SOL wallet is exposed to quantum attacks.",
+    "Check whether your BTC, ETH, L2s (Base, Arbitrum, Optimism, Polygon), and SOL wallet is exposed to quantum attacks.",
   openGraph: {
-    title: "Salvus — Is your crypto quantum-safe?",
+    title:
+      "Salvus — Check whether your BTC, ETH, L2s, and SOL wallet is exposed to quantum attacks.",
     description:
-      "Check whether your BTC, ETH, or SOL wallet is exposed to quantum attacks.",
+      "Check whether your BTC, ETH, L2s (Base, Arbitrum, Optimism, Polygon), and SOL wallet is exposed to quantum attacks.",
     type: "website",
     images: [
       {
@@ -29,6 +31,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
+    title:
+      "Salvus — Check whether your BTC, ETH, L2s, and SOL wallet is exposed to quantum attacks.",
+    description:
+      "Check whether your BTC, ETH, L2s (Base, Arbitrum, Optimism, Polygon), and SOL wallet is exposed to quantum attacks.",
     images: [
       {
         url: "/opengraph-image.png",
