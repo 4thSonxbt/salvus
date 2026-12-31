@@ -992,12 +992,14 @@ export default function Home() {
   
   // Scroll reveal: arm the hidden state after mount, then fade each .reveal
 // element up once it enters the viewport. A per-effect-run set (not a DOM
-// flag) lets re-runs re-observe elements that never revealed. No
-// IntersectionObserver support, or a stalled observer, falls back to showing
-// everything so content can never stay invisible.
+// flag) lets re-runs re-observe elements that never revealed. Without
+// IntersectionObserver, or under prefers-reduced-motion, everything reveals
+// immediately so content can never stay invisible. Below-the-fold cards
+// stay hidden until scrolled into view — no auto-reveal timeout.
 useEffect(() => {
   document.body.classList.add("reveal-ready");
-  if (typeof IntersectionObserver === "undefined") {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (typeof IntersectionObserver === "undefined" || reduced) {
     document
       .querySelectorAll<HTMLElement>(".reveal")
       .forEach((el) => el.classList.add("reveal-in-view"));
@@ -1031,23 +1033,12 @@ useEffect(() => {
     document
       .querySelectorAll<HTMLElement>(".reveal:not(.reveal-in-view)")
       .forEach(arm);
-  scan();
+   scan();
   const mo = new MutationObserver(scan);
   mo.observe(document.body, { childList: true, subtree: true });
-  // Safety net: if the observer stalls on any device, reveal everything
-  // 1.5s after mount instead of leaving blank space behind.
-  const net = window.setTimeout(() => {
-    document
-      .querySelectorAll<HTMLElement>(".reveal:not(.reveal-in-view)")
-      .forEach((el) => {
-        el.style.transitionDelay = "0ms";
-        el.classList.add("reveal-in-view");
-      });
-  }, 1500);
   return () => {
     io.disconnect();
     mo.disconnect();
-    window.clearTimeout(net);
   };
 }, [view, gatePassed]);
 
