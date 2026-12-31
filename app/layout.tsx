@@ -10,6 +10,7 @@ const rethinkSans = Rethink_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://salvus-ochre.vercel.app"),
   title:
     "Salvus — Check whether your BTC, ETH, L2s, and SOL wallet is exposed to quantum attacks.",
   description:

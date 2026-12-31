@@ -362,6 +362,8 @@ const RING_CFG: Record<Verdict | "none", RingCfg> = {
 // The one string every risk-% surface (top card + ring center) renders.
 function riskDisplay(verdict: Verdict | null): string {
   if (!verdict) return "—";
+  // Safe verdicts never show a numeric risk percentage in the UI.
+  if (verdict === "safe_for_now") return "Safe for now";
   const cfg = RING_CFG[verdict];
   if (cfg.pct === null) return verdict === "no_private_key" ? "N/A" : "—";
   return `${cfg.pct}%`;
@@ -780,15 +782,26 @@ function TickRing({ verdict }: { verdict: Verdict | null }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
         <Icon d={icons.shield} className="h-5 w-5 text-fg" />
-        <p className="font-bold text-3xl leading-none tracking-tight tabular-nums text-[#090E1A]">
-          {cfg.pct === null ? riskDisplay(verdict) : `${Math.round(animPct)}%`}
-        </p>
-        <p
-          className="text-[10px] uppercase tracking-[0.14em]"
-          style={{ color: labelColor }}
-        >
-          {cfg.label}
-        </p>
+        {verdict === "safe_for_now" ? (
+          <p
+            className="font-bold text-lg uppercase leading-tight tracking-tight"
+            style={{ color: cfg.color }}
+          >
+            SAFE FOR NOW
+          </p>
+        ) : (
+          <p className="font-bold text-3xl leading-none tracking-tight tabular-nums text-[#090E1A]">
+            {cfg.pct === null ? riskDisplay(verdict) : `${Math.round(animPct)}%`}
+          </p>
+        )}
+        {verdict !== "safe_for_now" && (
+          <p
+            className="text-[10px] uppercase tracking-[0.14em]"
+            style={{ color: labelColor }}
+          >
+            {cfg.label}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -1291,6 +1304,11 @@ useEffect(() => {
       return;
     }
     if (previous === verdict) return;
+    // Safe verdicts show the label, not a counting number.
+    if (verdict === "safe_for_now") {
+      setScoreAnim(null);
+      return;
+    }
     const target = RING_CFG[verdict].pct;
     if (target === null) {
       setScoreAnim(null);
@@ -2105,7 +2123,11 @@ useEffect(() => {
           </p>
           <p
             className={`mt-2 font-bold text-[34px] leading-none tracking-tight tabular-nums transition-colors ${
-              on ? "text-white" : "text-fg"
+              on
+                ? "text-white"
+                : m.id === "risk" && verdict === "safe_for_now"
+                  ? "text-safe"
+                  : "text-fg"
             }`}
             style={{ transitionDuration: fadeDur }}
           >
@@ -2147,6 +2169,15 @@ useEffect(() => {
                       <p className="mt-1.5 text-xs text-[#475569]">
                         Global Bitcoin Public-Key Exposure (Reference)
                       </p>
+                      <a
+                        href="https://bitcoinops.org/en/topics/quantum-resistance/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Reference: Bitcoin Optech — Quantum resistance"
+                        className="mt-1 inline-block text-[11px] font-medium text-[#2563EB] underline decoration-[#2563EB]/40 underline-offset-2 hover:decoration-[#2563EB]"
+                      >
+                        Source ↗
+                      </a>
                     </div>
                     <span className="text-[11px] text-[#475569]">
                 Illustrative projection
@@ -2775,6 +2806,25 @@ useEffect(() => {
               </p>
 
               <div className="mt-6 space-y-4">
+                {/* Network Reference sources */}
+                <Card className="reveal p-5">
+                  <p className="text-sm text-fg">Network Reference sources</p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    The 27.1% headline on the Network Reference card is a
+                    reference figure for global Bitcoin public-key exposure,
+                    not a live metric. Reference source:{" "}
+                    <a
+                      href="https://bitcoinops.org/en/topics/quantum-resistance/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#2563EB] underline decoration-[#2563EB]/40 underline-offset-2"
+                    >
+                      Bitcoin Optech — Quantum resistance ↗
+                    </a>
+                    .
+                  </p>
+                </Card>
+
                 {/* 1 — Why public key exposure matters */}
                 <Card className="reveal p-5">
                   <p className="text-sm text-fg">
