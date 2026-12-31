@@ -2626,8 +2626,9 @@ useEffect(() => {
                     revealed on-chain, only its hash is visible, so a quantum
                     attacker has nothing to target. Once the public key appears
                     on-chain, the address is permanently exposed to future
-                    quantum key recovery.
-                  </p>
+                    quantum key recovery. Taproot (bc1p…) public keys are visible from
+creation, and every Solana address is a public key by design.
+</p>
                   <svg
                     viewBox="0 0 640 72"
                     className="mt-4 w-full"
@@ -2668,14 +2669,23 @@ useEffect(() => {
                       stroke="rgb(var(--edge))"
                     />
                     <text
-                      x="345"
-                      y="41"
-                      textAnchor="middle"
-                      fontSize="12"
-                      fill="rgb(var(--fg))"
-                    >
-                      Public key (revealed after spend)
-                    </text>
+                x="345"
+                y="31"
+                textAnchor="middle"
+                fontSize="11"
+                fill="rgb(var(--fg))"
+              >
+                Public key (revealed when spent,
+              </text>
+              <text
+                x="345"
+                y="46"
+                textAnchor="middle"
+                fontSize="11"
+                fill="rgb(var(--fg))"
+              >
+                or at creation for Taproot)
+              </text>
                     <path
                       d="M468 36h44m-8-6l8 6-8 6"
                       stroke="rgb(var(--muted))"
