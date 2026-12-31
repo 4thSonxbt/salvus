@@ -281,6 +281,15 @@ const CHAIN_DOCS = [
   },
 ];
 
+// Display names for EVM chain ids, so last-seen lists never print raw ids.
+const EVM_CHAIN_DISPLAY: Record<string, string> = {
+  ethereum: "Ethereum",
+  base: "Base",
+  arbitrum: "Arbitrum",
+  optimism: "Optimism",
+  polygon: "Polygon",
+};
+
 const TICKER_ITEMS = [
   "NIST ML-DSA finalized",
   "27.1% of BTC supply exposed on-chain",
@@ -379,14 +388,16 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
     }
       if (res.chain === "eth") {
         const active = (res.evmDetails ?? [])
-          .filter((d) => d.ok && (d.nonce ?? 0) > 0)
-          .map((d) => d.chain);
-        const where = active.length
-          ? ` It was last seen sending transactions on: ${active.join(", ")}.`
-          : "";
-        return {
-          headline: "At Risk",
-          text: `This EVM address has sent transactions, so its public key is already on-chain and exposed across all EVM networks (Ethereum, Base, Arbitrum, Optimism, Polygon).${where} ${EVM_MIGRATION_ADVICE}`,
+    .filter((d) => d.ok && (d.nonce ?? 0) > 0)
+    .map((d) => EVM_CHAIN_DISPLAY[d.chain] ?? d.chain);
+  const where = active.length
+    ? ` Last seen sending transactions on: ${active.join(", ")}.`
+    : "";
+  return {
+    headline: "At Risk",
+    // Explanation ends after exposure + last-seen info; the move/migrate
+    // advice lives only in the recommended next step (action).
+    text: `This EVM address has sent transactions, so its public key is already on-chain and exposed across all EVM networks (Ethereum, Base, Arbitrum, Optimism, Polygon).${where}`,
     action: EVM_MIGRATION_ADVICE,
         };
       }
