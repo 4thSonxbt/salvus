@@ -284,3 +284,21 @@ export const INVALID_ADDRESS_REASON =
 
 export const INVALID_ADDRESS_ACTION =
   "Double-check the address or paste it again.";
+
+export const SECRET_WARNING =
+  "Do not enter a seed phrase or private key. Salvus only needs your public wallet address.";
+
+// Defensive guard: seed phrases (multiple words) and long hex/base58 private
+// keys must never reach a lookup, the backend, or logs.
+export function looksLikeSecretPhrase(value: string): boolean {
+  const v = value.trim();
+  if (!v) return false;
+  // Seed phrases / recovery words: two or more whitespace-separated words.
+  if (v.split(/\s+/).length >= 2) return true;
+  // Raw hex private keys: 64 hex chars, with or without a 0x prefix.
+  const hex = v.replace(/^0x/i, "");
+  if (/^[a-fA-F0-9]{64}$/.test(hex)) return true;
+  // Compressed/uncompressed WIF private keys (base58, starts 5/K/L).
+  if (/^[5KLk][1-9A-HJ-NP-Za-km-z]{50}$/.test(v)) return true;
+  return false;
+}

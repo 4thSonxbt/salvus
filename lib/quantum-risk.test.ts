@@ -4,6 +4,7 @@ import {
   assessRisk,
   getBitcoinAddressType,
   validateAddressFormat,
+  looksLikeSecretPhrase,
   SPENT_BTC_MIGRATION_ADVICE,
   SPENT_BTC_EXPLANATION,
 } from "./quantum-risk.ts";
@@ -15,7 +16,7 @@ function check(name: string, actual: unknown, expected: unknown): void {
   try {
     assert.equal(actual, expected);
     passed++;
-    console.log(`PASS  ${name}`);
+console.log(`PASS  ${name}`);
   } catch {
     failed++;
     console.log(`FAIL  ${name} — expected ${expected}, got ${actual}`);
@@ -118,6 +119,16 @@ check("advice names legacy 1...", SPENT_BTC_MIGRATION_ADVICE.includes("1…"), t
 check("advice warns against bc1p", SPENT_BTC_MIGRATION_ADVICE.includes("Do not use a new Taproot"), true);
 check("explanation names bc1q", SPENT_BTC_EXPLANATION.includes("bc1q"), true);
 check("explanation warns Taproot unsafe", SPENT_BTC_EXPLANATION.includes("Taproot public keys are visible from creation"), true);
+
+    // Secret-phrase / private-key guard
+check("guard: 12-word phrase -> true", looksLikeSecretPhrase("abandon ability able about above absorb absent arm"), true);
+check("guard: two words -> true", looksLikeSecretPhrase("hunter2 correct horse"), true);
+check("guard: 64 hex -> true", looksLikeSecretPhrase("a".repeat(64)), true);
+check("guard: 0x + 64 hex -> true", looksLikeSecretPhrase("0x" + "ab".repeat(32)), true);
+check("guard: valid eth -> false", looksLikeSecretPhrase("0x" + "ab".repeat(20)), false);
+check("guard: valid bc1q -> false", looksLikeSecretPhrase("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"), false);
+check("guard: valid sol -> false", looksLikeSecretPhrase("9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"), false);
+
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed === 0 ? 0 : 1;

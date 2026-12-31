@@ -8,6 +8,8 @@ import {
   SPENT_BTC_MIGRATION_ADVICE,
   INVALID_ADDRESS_REASON,
   INVALID_ADDRESS_ACTION,
+  looksLikeSecretPhrase,
+  SECRET_WARNING,
   type Verdict,
 } from "../lib/quantum-risk";
 import { READINESS, getAverageReadiness } from "../lib/readiness-data";
@@ -1264,6 +1266,12 @@ useEffect(() => {
     const trimmed = value.trim();
     if (!trimmed) {
       setError("Please enter a wallet address.");
+      return;
+    }
+        // Defensive guard: seed phrases / private keys never reach a lookup.
+    if (looksLikeSecretPhrase(trimmed)) {
+      setError(SECRET_WARNING);
+      setAddress(""); // clear immediately; never send or log it
       return;
     }
     setError(null);
@@ -2797,8 +2805,8 @@ useEffect(() => {
                     Salvus&apos;s own API routes (news, Ask Salvus) are stateless and
                     keep nothing about your address. The browser only stores
                     lightweight UI preferences (theme, local counter) in
-                    localStorage.
-                  </p>
+                    localStorage. Salvus only ever needs a public wallet address. Never enter a seed phrase or private key anywhere on this site.
+</p>
                 </Card>
 
                 {/* 7 — Readiness Index */}
@@ -2869,6 +2877,23 @@ useEffect(() => {
               disabled={loading}
               className="focus-ring font-mono-app h-11 w-full rounded-xl border border-edge bg-pill px-3.5 text-sm placeholder:text-faint disabled:opacity-60"
             />
+            <p className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-[#B45309]">
+              <svg
+                viewBox="0 0 24 24"
+                className="mt-px h-3.5 w-3.5 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>Public address only. Never enter a seed phrase or private key.</span>
+            </p>
             {error && (
               <p className="mt-2 text-xs text-danger" role="alert">
                 {error}
