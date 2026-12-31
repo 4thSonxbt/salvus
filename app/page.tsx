@@ -1880,6 +1880,9 @@ useEffect(() => {
                   <p className="mt-2 text-[15px] text-faint">
                     Quantum exposure overview
                   </p>
+              <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#64748B] md:hidden">
+                BTC · ETH · L2s · SOL
+              </p>
                 </div>
                 <div className="hidden items-center gap-3 md:flex">
                   <PillButton>BTC · ETH · L2s · SOL</PillButton>
