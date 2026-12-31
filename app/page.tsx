@@ -304,6 +304,17 @@ const NAV: { id: View; label: string; icon: React.ReactNode }[] = [
   { id: "ask", label: "Ask Salvus", icon: icons.chat },
 ];
 
+// Every view maps to its own label so the mobile active-view pill never
+// falls back to 'Dashboard' for Help Center or Documentation.
+const VIEW_LABELS: Record<View, string> = {
+  dashboard: "Dashboard",
+  calendar: "Quantum Calendar",
+  readiness: "Readiness Index",
+  ask: "Ask Salvus",
+  help: "Help Center",
+  docs: "Documentation",
+};
+
 /* ---------------- Verdict config ---------------- */
 
 type RingCfg = {
@@ -1854,7 +1865,7 @@ useEffect(() => {
         </header>
         <div className="flex items-center justify-between border-b border-edge px-4 py-2 lg:hidden">
           <span className="rounded-full bg-active px-3 py-1.5 text-xs text-royal">
-            {NAV.find(item => item.id === view)?.label || "Dashboard"}
+            {VIEW_LABELS[view]}
           </span>
           <div className="flex items-center gap-1.5 rounded-full border border-edge bg-pill px-2.5 py-1 text-[11px] text-faint">
             <span className="live-orb h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
@@ -2418,9 +2429,9 @@ useEffect(() => {
                   onKeyDown={(e) => {
                     if (e.key === "Enter") sendQuestion(question);
                   }}
-                  placeholder="Ask about quantum cryptography or Salvus…"
+                  placeholder="Ask about quantum cryptography…"
                   disabled={sending}
-                  className="focus-ring h-11 flex-1 rounded-xl border border-edge bg-card px-3.5 text-sm placeholder:text-faint disabled:opacity-60"
+                  className="focus-ring h-11 min-w-0 flex-1 rounded-xl border border-edge bg-card px-3 text-sm placeholder:text-[13px] placeholder:text-faint disabled:opacity-60 sm:px-3.5 sm:placeholder:text-sm"
                 />
                 <button
                   type="button"
@@ -2987,7 +2998,9 @@ creation, and every Solana address is a public key by design.
         : verdict === "exposed" && result.chain === "eth"
           ? EVM_MIGRATION_ADVICE
           : verdict === "unknown" && result.chain === "eth" && result.evmPartial
-            ? EVM_PARTIAL_FAILURE_MESSAGE
+          ? EVM_PARTIAL_FAILURE_MESSAGE
+          : verdict === "unknown" && result.chain === "trx"
+            ? "Use a BTC, ETH, L2, or SOL address."
             : nextStepMap[verdict];
           const shortAddr =
             result.address.length > 16
