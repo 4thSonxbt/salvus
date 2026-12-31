@@ -475,10 +475,12 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
 function LandingCard({
   title,
   desc,
+  eyebrow,
   children,
 }: {
   title: string;
   desc: string;
+  eyebrow?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -486,6 +488,11 @@ function LandingCard({
       <div className="flex min-h-[130px] items-center justify-center pb-4">
         {children}
       </div>
+      {eyebrow && (
+        <p className="pb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1E40AF]">
+          {eyebrow}
+        </p>
+      )}
       <h3 className="text-sm font-bold text-[#0F172A]">{title}</h3>
       <p className="mt-1 text-xs leading-relaxed text-[#64748B]">{desc}</p>
     </div>
@@ -981,6 +988,8 @@ export default function Home() {
   const [linkCopied, setLinkCopied] = useState(false);
   // Docs section highlight (Help Center common questions).
   const [docHighlight, setDocHighlight] = useState<string | null>(null);
+  // Landing footer terms modal.
+  const [gateTermsOpen, setGateTermsOpen] = useState(false);
   const docHighlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reducedMotion = usePrefersReducedMotion();
   useEffect(() => {
@@ -1763,6 +1772,31 @@ useEffect(() => {
             </div>
           </header>
 
+          <section className="mx-auto mt-10 max-w-[720px] text-center sm:mt-14">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#1E40AF]">
+              Quantum Exposure Checker
+            </p>
+            <h1 className="mt-3 text-4xl font-medium tracking-[-0.04em] text-[#090E1A] sm:text-5xl md:text-[56px] md:leading-[1.08]">
+              Know your <span className="text-[#2563EB]">quantum</span>{" "}
+              exposure.
+            </h1>
+            <p className="mt-4 text-base text-[#475569] sm:text-lg">
+              Check whether a BTC, ETH, L2, or SOL public key is already
+              exposed on-chain.
+            </p>
+            <button
+              type="button"
+              onClick={() => passGate("dashboard")}
+              className="focus-ring mt-6 rounded-full bg-[#2563EB] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8]"
+            >
+              Launch Tool →
+            </button>
+            <p className="mt-3 text-xs text-[#64748B]">
+              Public address only · No wallet connection · Never asks for a
+              seed phrase
+            </p>
+          </section>
+
           <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
             <LandingCard
               title="Chain Support"
@@ -1883,15 +1917,16 @@ useEffect(() => {
                     className="speed-line flex items-center gap-1.5"
                     style={{ animationDelay: delay }}
                   >
-                    <span className="h-0.5 flex-1 rounded-full bg-gradient-to-r from-[#2563EB] to-[#F59E0B]" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
+                    <span className="h-0.5 flex-1 rounded-full bg-gradient-to-r from-[#1D4ED8] to-[#3B82F6]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#3B82F6] shadow-[0_0_6px_rgba(59,130,246,0.8)]" />
                   </div>
                 ))}
               </div>
             </LandingCard>
 
             <LandingCard
-              title="Quantum AI"
+              title="Ask Salvus"
+              eyebrow="Quantum AI"
               desc="Ask Salvus explains a verdict in plain language."
             >
               <div className="w-full max-w-[320px] space-y-2">
@@ -1905,9 +1940,88 @@ useEffect(() => {
             </LandingCard>
           </div>
 
-          <footer className="py-8 text-center text-xs text-[#64748B]">
-            © 2027 Salvus. All rights reserved.
+          <div className="mt-10 flex justify-center">
+            <button
+              type="button"
+              onClick={() => passGate("dashboard")}
+              className="focus-ring rounded-full bg-[#2563EB] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8]"
+            >
+              Launch Tool →
+            </button>
+          </div>
+
+          <footer className="py-8 text-center">
+            <p className="text-xs text-[#64748B]">
+              © {new Date().getFullYear()} Salvus. All rights reserved.
+            </p>
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#64748B]">
+              <button
+                type="button"
+                onClick={() => passGate("docs")}
+                className="focus-ring hover:text-[#334155]"
+              >
+                Docs
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => passGate("help")}
+                className="focus-ring hover:text-[#334155]"
+              >
+                Help
+              </button>
+              <span aria-hidden="true">·</span>
+              <a
+                href="https://x.com/4thsonxbt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="focus-ring hover:text-[#334155]"
+              >
+                Support on X
+              </a>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => setGateTermsOpen(true)}
+                className="focus-ring hover:text-[#334155]"
+              >
+                Terms &amp; privacy
+              </button>
+            </div>
+            <p className="mt-2 text-[10px] text-[#94A3B8]">
+              Not financial or security advice.
+            </p>
           </footer>
+
+          {gateTermsOpen && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+              onClick={() => setGateTermsOpen(false)}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Terms and privacy"
+                className="w-full max-w-md rounded-2xl border border-edge bg-card p-5 text-left shadow-xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <p className="text-sm font-medium">Terms &amp; Privacy</p>
+                <p className="mt-3 text-sm leading-relaxed text-faint">
+                  Salvus requires no account and no wallet connection. No
+                  private keys or personal data are collected. Checks query
+                  public chain APIs using only the address you enter. Not
+                  financial or security advice.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setGateTermsOpen(false)}
+                  className="focus-ring mt-5 w-full rounded-xl border border-edge bg-pill px-3 py-2 text-xs transition hover:bg-active"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );

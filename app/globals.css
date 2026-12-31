@@ -300,6 +300,12 @@ body {
   animation-direction: reverse;
 }
 
+/* Clean pause while inspecting the tape. */
+.marquee-fade:hover .marquee-track,
+.marquee-fade:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
 /* Logos fade into the card's left/right edges instead of hard-cutting. */
 .marquee-fade {
   -webkit-mask-image: linear-gradient(
