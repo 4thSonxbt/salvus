@@ -2758,10 +2758,12 @@ creation, and every Solana address is a public key by design.
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
                     Salvus never asks for a wallet connection or a private key.
-                    It detects the chain from the address format, queries public
-                    chain APIs (Blockstream for Bitcoin, PublicNode RPC for
-                    Ethereum, format validation for Solana), and applies a
-                    deterministic exposure model.
+              It detects the chain from the address format, queries
+              public chain APIs for Bitcoin (Blockstream), and for
+              Ethereum, Base, Arbitrum, Optimism, and Polygon (public
+              EVM RPCs, with backup endpoints), then uses format
+              validation for Solana, and applies a deterministic
+              exposure model.
                   </p>
                   <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
                     {["Detect chain", "Check on-chain exposure", "Return verdict"].map(
