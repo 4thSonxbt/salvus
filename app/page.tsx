@@ -478,14 +478,23 @@ function usePrefersReducedMotion() {
 // Rule-based follow-up chips: max 2 short questions per answer topic.
 function followUpsFor(answer: string): string[] {
   const a = answer.toLowerCase();
-  const out: string[] = [];
-  if (/taproot|exposed|public key/.test(a)) out.push("How do I migrate safely?", "What makes a key exposed?");
-  else if (/post-quantum|pqc|ml-dsa|slh-dsa/.test(a)) out.push("What are ML-DSA and SLH-DSA?", "When is the migration window?");
-  else if (/solana/.test(a)) out.push("Why is Solana always exposed?");
-  else if (/tron/.test(a)) out.push("Which chains are supported?");
-  else if (/evm|ethereum|base|arbitrum|optimism|polygon|l2/.test(a)) out.push("Which chains does Salvus check?", "What is an EVM L2?");
-  else if (/2027|migration|window/.test(a)) out.push("What is the 2027 window?");
-  return out.slice(0, 2);
+  // Chain-specific topics first; the generic exposure fallback last so an
+  // L2 answer never gets Taproot-style follow-ups.
+  if (/base|arbitrum|optimism|polygon|evm l2|\bl2\b/.test(a))
+    return ["Which EVM chains were checked?", "How do I move to a fresh EVM account?"];
+  if (/ethereum|\beoa\b|eip-7702/.test(a))
+    return ["How do I migrate to a fresh EOA?", "What is an EIP-7702 EOA?"];
+  if (/taproot|bc1p/.test(a))
+    return ["Why is Taproot always exposed?", "bc1q vs bc1p — which to use?"];
+  if (/p2pkh|p2wpkh|p2sh|p2wsh|spent/.test(a))
+    return ["Move to bc1q or 1… address?", "Why is a spent key exposed?"];
+  if (/solana|ed25519/.test(a))
+    return ["Why is Solana always exposed?"];
+  if (/tron|unsupported/.test(a))
+    return ["Which chains does Salvus support?"];
+  if (/post-quantum|pqc|ml-dsa|slh-dsa/.test(a))
+    return ["What are ML-DSA and SLH-DSA?", "When is the migration window?"];
+  return ["What is quantum exposure?", "How does Salvus check me?"];
 }
 
 const CHAIN_LOGOS: Record<string, string> = {
@@ -2428,9 +2437,9 @@ useEffect(() => {
 
               {/* Chat panel: scroll area on top, input pinned at the bottom */}
               <div className="mt-4 flex min-h-[420px] flex-col rounded-2xl border border-edge bg-card p-4">
-                <div className="flex-1 overflow-y-auto">
-                  {messages.length === 0 && (
-                    <div className="flex h-full flex-col items-start justify-center gap-3 py-6">
+                <div className="flex flex-1 flex-col overflow-y-auto">
+{messages.length === 0 && (
+                    <div className="mt-auto flex flex-col items-start gap-3 pb-1">
                       <p className="text-xs text-faint">
                         Ask about quantum cryptography or how Salvus works.
                       </p>

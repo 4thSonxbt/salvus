@@ -82,7 +82,15 @@ export async function POST(req: Request) {
     });
   }
 
-  const curated = CURATED.find(([re]) => re.test(question))?.[1];
+  // Fallback mode still uses conversation context: match curated answers
+  // against the question plus the recent history so follow-ups like
+  // "Why is that?" stay on topic instead of dropping to a generic prompt.
+  const lastAssistant =
+    [...safeHistory].reverse().find((h) => h.role === "model")?.content ?? "";
+  const lastUser =
+    [...safeHistory].reverse().find((h) => h.role === "user")?.content ?? "";
+  const haystack = question + " " + lastUser + " " + lastAssistant;
+  const curated = CURATED.find(([re]) => re.test(haystack))?.[1];
   const key = process.env.GEMINI_API_KEY;
 
   if (!key) {
