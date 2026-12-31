@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { lookupAddress, type LookupResult } from "../lib/chain-query";
 import {
   assessRisk,
+  EVM_MIGRATION_ADVICE,
+  EVM_PARTIAL_FAILURE_MESSAGE,
   SPENT_BTC_EXPLANATION,
   SPENT_BTC_MIGRATION_ADVICE,
   INVALID_ADDRESS_REASON,
@@ -357,9 +359,8 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
           : "";
         return {
           headline: "At Risk",
-          text: `This EVM address has sent transactions, so its public key is already on-chain and exposed across all EVM networks (Ethereum, Base, Arbitrum, Optimism, Polygon).${where} Move funds to a fresh EOA that has never sent a transaction across EVM chains.`,
-    action:
-      "Move funds to a fresh EOA that has never sent a transaction across EVM chains before the CRQC window.",
+          text: `This EVM address has sent transactions, so its public key is already on-chain and exposed across all EVM networks (Ethereum, Base, Arbitrum, Optimism, Polygon).${where} ${EVM_MIGRATION_ADVICE}`,
+    action: EVM_MIGRATION_ADVICE,
         };
       }
       return {
@@ -393,9 +394,11 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
       return {
         headline: "Couldn't verify",
         text:
-          res.chain === "trx"
-            ? "Tron addresses (starting with T, 34 chars) are not currently supported. Salvus supports BTC, ETH/EVM L2s, and SOL."
-            : "The lookup could not verify this address. Check the format or try again.",
+    res.chain === "trx"
+      ? "Tron addresses (starting with T, 34 chars) are not currently supported. Salvus supports BTC, ETH/EVM L2s, and SOL."
+      : res.chain === "eth" && res.evmPartial
+        ? EVM_PARTIAL_FAILURE_MESSAGE
+        : "The lookup could not verify this address. Check the format or try again.",
         action:
           res.chain === "trx"
             ? "Use a BTC, ETH (incl. Base/Arbitrum/Optimism/Polygon), or SOL address."
@@ -2946,7 +2949,11 @@ useEffect(() => {
       ? "Taproot addresses expose the public key by design. If you want an unexposed Bitcoin address today, use a fresh native SegWit (bc1q) or legacy (1…) address that has never spent — and avoid spending from it until you intend to migrate. Do not use a new Taproot address (bc1p)."
       : verdict === "exposed" && result.chain === "sol"
         ? "Every Solana address is an Ed25519 public key, so exposure is inherent to the chain's current address model. Moving to another Solana address does not remove this exposure."
-        : nextStepMap[verdict];
+        : verdict === "exposed" && result.chain === "eth"
+          ? EVM_MIGRATION_ADVICE
+          : verdict === "unknown" && result.chain === "eth" && result.evmPartial
+            ? EVM_PARTIAL_FAILURE_MESSAGE
+            : nextStepMap[verdict];
           const shortAddr =
             result.address.length > 16
               ? `${result.address.slice(0, 8)}…${result.address.slice(-6)}`

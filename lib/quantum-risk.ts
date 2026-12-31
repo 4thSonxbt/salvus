@@ -285,6 +285,12 @@ export const INVALID_ADDRESS_REASON =
 export const INVALID_ADDRESS_ACTION =
   "Double-check the address or paste it again.";
 
+export const EVM_MIGRATION_ADVICE =
+  "Move funds to a fresh EVM account that has never sent a transaction on Ethereum, Base, Arbitrum, Optimism, or Polygon.";
+
+export const EVM_PARTIAL_FAILURE_MESSAGE =
+  "The lookup could not reach every network. Try again.";
+
 export const SECRET_WARNING =
   "Do not enter a seed phrase or private key. Salvus only needs your public wallet address.";
 

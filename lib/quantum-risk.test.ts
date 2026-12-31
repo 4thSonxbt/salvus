@@ -4,6 +4,8 @@ import {
   assessRisk,
   getBitcoinAddressType,
   validateAddressFormat,
+  EVM_MIGRATION_ADVICE,
+  EVM_PARTIAL_FAILURE_MESSAGE,
   looksLikeSecretPhrase,
   SPENT_BTC_MIGRATION_ADVICE,
   SPENT_BTC_EXPLANATION,
@@ -129,6 +131,30 @@ check("guard: valid eth -> false", looksLikeSecretPhrase("0x" + "ab".repeat(20))
 check("guard: valid bc1q -> false", looksLikeSecretPhrase("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"), false);
 check("guard: valid sol -> false", looksLikeSecretPhrase("9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"), false);
 
+
+// EVM guidance wording (exposed EVM must never carry Bitcoin advice)
+check(
+  "EVM advice is the exact EVM sentence",
+  EVM_MIGRATION_ADVICE,
+  "Move funds to a fresh EVM account that has never sent a transaction on Ethereum, Base, Arbitrum, Optimism, or Polygon."
+);
+check("EVM advice has no Bitcoin wording", EVM_MIGRATION_ADVICE.includes("bc1q"), false);
+check("EVM advice has no Taproot wording", EVM_MIGRATION_ADVICE.includes("Taproot"), false);
+check(
+  "partial failure message is exact",
+  EVM_PARTIAL_FAILURE_MESSAGE,
+  "The lookup could not reach every network. Try again."
+);
+check(
+  "spent BTC advice still warns against Taproot",
+  SPENT_BTC_MIGRATION_ADVICE.includes("Do not use a new Taproot"),
+  true
+);
+check(
+  "spent BTC advice still names bc1q and 1...",
+  SPENT_BTC_MIGRATION_ADVICE.includes("bc1q") && SPENT_BTC_MIGRATION_ADVICE.includes("1…") ,
+  true
+);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed === 0 ? 0 : 1;

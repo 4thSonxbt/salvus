@@ -26,6 +26,9 @@ export interface LookupResult {
   hasSpent: boolean | null;
   isContract: boolean;
   evmDetails?: EvmDetail[];
+  // True when some EVM networks failed even after one retry and no
+  // activity was confirmed: "couldn't verify", never a format complaint.
+  evmPartial?: boolean;
   // True when the address failed format/checksum validation BEFORE any
   // chain API call. Distinct from hasSpent === null ("couldn't verify").
   invalid: boolean;
@@ -116,7 +119,7 @@ async function ethRpc(
 // Per chain+address cache so repeated lookups skip the RPC round-trips.
 const evmCache = new Map<string, Promise<EvmDetail>>();
 
-async function checkEvmChain(
+async function checkEvmChainOnce(
   url: string,
   name: EvmChainName,
   address: string
@@ -138,10 +141,27 @@ async function checkEvmChain(
   return { chain: name, nonce, isContract, ok: true };
 }
 
+// One retry with a short backoff: a single flaky RPC must not turn a valid
+// address into "couldn't verify". The retry result is what gets cached.
+async function checkEvmChain(
+  url: string,
+  name: EvmChainName,
+  address: string
+): Promise<EvmDetail> {
+  let detail = await checkEvmChainOnce(url, name, address);
+  if (!detail.ok) {
+    await new Promise((r) => setTimeout(r, 400));
+    const retry = await checkEvmChainOnce(url, name, address);
+    if (retry.ok) detail = retry;
+  }
+  return detail;
+}
+
 export async function checkEthereumAccount(address: string): Promise<{
   spent: boolean | null;
   isContract: boolean;
   details: EvmDetail[];
+  evmPartial: boolean;
 }> {
   const details = await Promise.all(
     EVM_CHAINS.map(({ name, url }) => {
@@ -164,7 +184,8 @@ export async function checkEthereumAccount(address: string): Promise<{
   if (hasSpent) spent = true;
   else if (allOk || isContract) spent = false;
   else spent = null; // a chain failed and nothing confirmed activity: fail-safe
-  return { spent, isContract, details };
+  const evmPartial = spent === null;
+  return { spent, isContract, details, evmPartial };
 }
 
 const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]+$/;
@@ -215,13 +236,14 @@ export function lookupAddress(address: string): Promise<LookupResult> {
     return { chain, address: normalized, hasSpent, isContract: false, invalid: false };
   }
   if (chain === "eth") {
-    const { spent, isContract, details } = await checkEthereumAccount(normalized);
+    const { spent, isContract, details, evmPartial } = await checkEthereumAccount(normalized);
     return {
       chain,
       address: normalized,
       hasSpent: spent,
       isContract,
       evmDetails: details,
+      evmPartial,
       invalid: false,
     };
   }

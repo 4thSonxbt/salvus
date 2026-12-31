@@ -314,5 +314,68 @@ globalThis.fetch = realFetch;
   check("valid bech32 -> not invalid", res.invalid, false);
   check("valid bech32 -> fetched", calls.length > 0, true);
 }
+// 11. Base RPC fails on first attempt, retry succeeds -> exposed, base listed.
+{
+  const baseAttempts: Record<string, number> = {};
+  globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+    const u = String(url);
+    const body = JSON.stringify(init?.body ?? "") as string;
+    const isBase = u.includes("base-rpc");
+    if (isBase) baseAttempts[u] = (baseAttempts[u] ?? 0) + 1;
+    const failBase = isBase && baseAttempts[u] === 1; // first attempt fails
+    if (body.includes("eth_getCode")) {
+      if (failBase) return { ok: false, status: 500, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => ({ result: "0x" }) };
+    }
+    if (failBase) return { ok: false, status: 500, json: async () => ({}) };
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ result: isBase ? "0x5" : "0x0" }),
+    };
+  }) as typeof fetch;
+  const res = await lookupAddress("0x6666666666666666666666666666666666666666");
+  check("retry recovers base -> spent true", res.hasSpent, true);
+  check(
+    "retry recovers base -> exposed verdict",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract),
+    "exposed"
+  );
+  check(
+    "retry recovers base -> base ok with activity",
+    res.evmDetails?.find((d) => d.chain === "base")?.ok,
+    true
+  );
+  check(
+    "retry recovers base -> base nonce listed",
+    res.evmDetails?.find((d) => d.chain === "base")?.nonce,
+    5
+  );
+}
+
+// 12. One network fails even after retry, no activity -> unknown with the
+// partial-failure flag (never a format complaint, never safe).
+{
+  globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+    const u = String(url);
+    const body = JSON.stringify(init?.body ?? "") as string;
+    if (u.includes("polygon")) {
+      return { ok: false, status: 500, json: async () => ({}) };
+    }
+    if (body.includes("eth_getCode")) {
+      return { ok: true, status: 200, json: async () => ({ result: "0x" }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ result: "0x0" }) };
+  }) as typeof fetch;
+  const res = await lookupAddress("0x7777777777777777777777777777777777777777");
+  check("persisting failure -> hasSpent null", res.hasSpent, null);
+  check("persisting failure -> evmPartial true", res.evmPartial, true);
+  check(
+    "persisting failure -> unknown verdict",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract),
+    "unknown"
+  );
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed === 0 ? 0 : 1;
