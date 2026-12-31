@@ -488,6 +488,143 @@ globalThis.fetch = realFetch;
     true
   );
 }
+// 8. P2PK funding detection: /txs' 25 newest transactions never show the
+// genesis coinbase output, but the unspent P2PK output appears in /utxo.
+const GENESIS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa";
+{
+  stubFetch(async (url) => {
+    if (url.includes("/utxo")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => [
+          {
+            scriptpubkey_type: "p2pk",
+            scriptpubkey_hex: "21" + "02".repeat(33) + "ac",
+          },
+        ],
+      };
+    }
+    if (url.includes("/txs")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => [
+          {
+            vout: [
+              {
+                scriptpubkey_address: GENESIS,
+                scriptpubkey_type: "p2pkh",
+                scriptpubkey_hex: "76a914" + "11".repeat(20) + "88ac",
+              },
+            ],
+          },
+        ],
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ chain_stats: { spent_txo_count: 0 } }),
+    };
+  });
+  const res = await lookupAddress(GENESIS);
+  check("genesis P2PK funding -> p2pkFunded true", res.p2pkFunded, true);
+  check(
+    "genesis P2PK-funded unspent -> exposed",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract, res.p2pkFunded ?? null),
+    "exposed"
+  );
+}
+
+// 9. Unspent P2PKH with no P2PK funding stays safe.
+{
+  const addr = "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2";
+  stubFetch(async (url) => {
+    if (url.includes("/utxo")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => [
+          {
+            scriptpubkey_type: "p2pkh",
+            scriptpubkey_hex: "76a914" + "11".repeat(20) + "88ac",
+          },
+        ],
+      };
+    }
+    if (url.includes("/txs")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => [
+          {
+            vout: [
+              {
+                scriptpubkey_address: addr,
+                scriptpubkey_type: "p2pkh",
+                scriptpubkey_hex: "76a914" + "11".repeat(20) + "88ac",
+              },
+            ],
+          },
+        ],
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ chain_stats: { spent_txo_count: 0 } }),
+    };
+  });
+  const res = await lookupAddress(addr);
+  check("unspent P2PKH p2pkFunded false", res.p2pkFunded, false);
+  check(
+    "unspent P2PKH -> safe_for_now",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract, res.p2pkFunded ?? null),
+    "safe_for_now"
+  );
+}
+
+// 10. Spent address -> exposed, and the /txs lookup is skipped.
+{
+  const { calls } = stubFetch(async (url) => {
+    if (url.includes("/txs")) {
+      return { ok: true, status: 200, json: async () => [] };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ chain_stats: { spent_txo_count: 3 } }),
+    };
+  });
+  const res = await lookupAddress("3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy");
+  check("spent -> exposed", res.hasSpent, true);
+  check("spent skips /txs lookup", calls.filter((c) => c.includes("/txs")).length, 0);
+}
+
+// 11. Failed /txs inspection on an unspent address -> unknown, never safe.
+{
+  stubFetch(async (url) => {
+    if (url.includes("/utxo")) {
+      return { ok: false, status: 500, json: async () => ({ error: "boom" }) };
+    }
+    if (url.includes("/txs")) {
+      return { ok: false, status: 500, json: async () => ({ error: "boom" }) };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ chain_stats: { spent_txo_count: 0 } }),
+    };
+  });
+  const res = await lookupAddress("1dice8EMZmqKvrGE4Qc9bUFf9PX3xaYDp");
+  check("failed /txs -> p2pkFunded null", res.p2pkFunded, null);
+  check(
+    "failed /txs unspent -> unknown",
+    assessRisk(res.chain, res.address, res.hasSpent, res.isContract, res.p2pkFunded ?? null),
+    "unknown"
+  );
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed === 0 ? 0 : 1;

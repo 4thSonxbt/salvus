@@ -68,7 +68,8 @@ export function assessRisk(
   chain: Chain,
   address: string,
   hasSpent: boolean | null,
-  isContract?: boolean
+  isContract?: boolean,
+  p2pkFunded?: boolean | null
 ): Verdict {
   if (chain === "unknown") return "unknown";
   // Tron is not supported: never guess a verdict, and never show Solana's
@@ -80,6 +81,11 @@ export function assessRisk(
     if (type === "taproot" || type === "p2pk") return "exposed";
     if (hasSpent === null) return "unknown";
     if (hasSpent === true) return "exposed";
+    // A P2PK funding output puts the public key on-chain from creation
+    // even when the address never spent (e.g. the genesis address).
+    // A failed P2PK inspection (null) must never guess safe.
+    if (p2pkFunded === true) return "exposed";
+    if (p2pkFunded === null) return "unknown";
     return "safe_for_now";
   }
   // eth
@@ -215,7 +221,11 @@ function base58Decode(addr: string): Uint8Array | null {
     if (c === "1") leadingZeros++;
     else break;
   }
-  const hex = num.toString(16).padStart(2, "0");
+  const rawHex = num.toString(16);
+  // Odd-length hex must be left-padded to an EVEN length before byte
+  // slicing; otherwise the bytes shift and the checksum breaks for
+  // legacy/P2SH (1…/3…) addresses.
+  const hex = rawHex.length % 2 === 0 ? rawHex : "0" + rawHex;
   const body = new Uint8Array(hex.length / 2);
   for (let i = 0; i < body.length; i++) body[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
   const out = new Uint8Array(leadingZeros + body.length);

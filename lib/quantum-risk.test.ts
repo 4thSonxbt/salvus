@@ -155,6 +155,47 @@ check(
   SPENT_BTC_MIGRATION_ADVICE.includes("bc1q") && SPENT_BTC_MIGRATION_ADVICE.includes("1…") ,
   true
 );
+// Base58 odd-length hex: legacy/P2SH addresses whose decoded hex is odd
+// length must validate, and a genuinely bad checksum must still fail.
+check(
+  "odd-length hex legacy address validates",
+  validateAddressFormat("1dice8EMZmqKvrGE4Qc9bUFf9PX3xaYDp").valid,
+  true
+);
+check(
+  "odd-length hex P2SH address validates",
+  validateAddressFormat("3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy").valid,
+  true
+);
+check(
+  "bad checksum on odd-length hex still invalid",
+  validateAddressFormat("1dice8EMZmqKvrGE4Qc9bUFf9PX3xaYDq").valid,
+  false
+);
+
+// P2PK funding flips an unspent address to exposed; a failed inspection
+// must not guess safe; a clean unspent address stays safe.
+const GENESIS_ADDR = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa";
+check(
+  "P2PK-funded unspent -> exposed",
+  assessRisk("btc", GENESIS_ADDR, false, false, true),
+  "exposed"
+);
+check(
+  "failed P2PK inspection -> unknown",
+  assessRisk("btc", GENESIS_ADDR, false, false, null),
+  "unknown"
+);
+check(
+  "clean unspent P2PKH -> safe_for_now",
+  assessRisk("btc", GENESIS_ADDR, false, false, false),
+  "safe_for_now"
+);
+check(
+  "4-arg assessRisk still safe for unspent",
+  assessRisk("btc", GENESIS_ADDR, false, false),
+  "safe_for_now"
+);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed === 0 ? 0 : 1;

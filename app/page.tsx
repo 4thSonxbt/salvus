@@ -386,6 +386,15 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
         action: INVALID_ADDRESS_ACTION,
       };
     case "exposed":
+      // P2PK-funded unspent address (e.g. genesis): exposed by funding,
+      // not by spending.
+      if (res.chain === "btc" && res.p2pkFunded === true) {
+        return {
+          headline: "At Risk",
+          text: "This address was funded by a pay-to-public-key (P2PK) output, so its public key is already on-chain from creation and exposed to future quantum attacks.",
+          action: SPENT_BTC_MIGRATION_ADVICE,
+        };
+      }
       if (res.chain === "sol") {
         return {
           headline: "At Risk",
@@ -497,6 +506,21 @@ function followUpsFor(answer: string): string[] {
   if (/post-quantum|pqc|ml-dsa|slh-dsa/.test(a))
     return ["What are ML-DSA and SLH-DSA?", "When is the migration window?"];
   return ["What is quantum exposure?", "How does Salvus check me?"];
+}
+
+const HELP_QA: { q: string; anchor: string }[] = [
+  { q: "What does At Risk mean?", anchor: "doc-verdict" },
+  { q: "Which chains does Salvus support?", anchor: "doc-chains" },
+  { q: "Why does Salvus never ask for a seed phrase or private key?", anchor: "doc-privacy" },
+];
+
+interface SavedCheck {
+  chain: string;
+  address: string;
+  verdict: string;
+  label: string;
+  riskExposure: string;
+  savedAt: number;
 }
 
 const CHAIN_LOGOS: Record<string, string> = {
@@ -903,6 +927,67 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<LookupResult | null>(null);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
+  // Saved checks are browser-only and survive Refresh Salvus.
+  const SAVED_KEY = "salvus-saved-checks";
+  const [savedChecks, setSavedChecks] = useState<SavedCheck[]>([]);
+  const [linkCopied, setLinkCopied] = useState(false);
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(SAVED_KEY);
+      if (raw) setSavedChecks(JSON.parse(raw) as SavedCheck[]);
+    } catch {
+      /* corrupted storage: start empty */
+    }
+  }, []);
+  function persistSaved(next: SavedCheck[]) {
+    setSavedChecks(next);
+    try {
+      window.localStorage.setItem(SAVED_KEY, JSON.stringify(next));
+    } catch {
+      /* storage blocked: keep in-memory only */
+    }
+  }
+  function toggleSaved() {
+    if (!result || !verdict) return;
+    const key = `${result.chain}:${result.address}`;
+    const existing = savedChecks.find(
+      (s) => `${s.chain}:${s.address}` === key
+    );
+    if (existing) {
+      persistSaved(savedChecks.filter((s) => s !== existing));
+      return;
+    }
+    const entry: SavedCheck = {
+      chain: result.chain,
+      address: result.address,
+      verdict,
+      label: RING_CFG[verdict]?.label ?? verdict,
+      riskExposure: riskDisplay(verdict),
+      savedAt: Date.now(),
+    };
+    persistSaved([entry, ...savedChecks].slice(0, 20));
+  }
+  // Share opens the deep link (auto-runs the check); navigator.share on
+  // mobile, clipboard copy everywhere else.
+  async function shareResult() {
+    if (!result) return;
+    const url = `${window.location.origin}${window.location.pathname}#${result.chain}:${result.address}`;
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ url });
+        return;
+      } catch {
+        /* dismissed or unsupported: fall back to clipboard */
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      return;
+    }
+    setLinkCopied(true);
+    setTimeout(() => setLinkCopied(false), 1500);
+  }
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
   const [addrCount, setAddrCount] = useState(1340);
   const [modalOpen, setModalOpen] = useState(false);
@@ -1344,6 +1429,16 @@ useEffect(() => {
     if (view) setView(view);
     setGatePassed(true);
   }
+  // Help Center questions jump straight to the matching Docs section.
+  function openDocsAt(anchor: string) {
+    setView("docs");
+    setTimeout(() => {
+    document.getElementById(anchor)?.scrollIntoView({
+    behavior: "smooth",
+    block: "start",
+    });
+    }, 60);
+  }
 
 
   // Addresses-checked counter, persisted (baseline 1,340).
@@ -1411,7 +1506,7 @@ useEffect(() => {
       } else {
         setResult(res);
         setVerdict(
-    res.invalid ? "invalid" : assessRisk(res.chain, res.address, res.hasSpent, res.isContract)
+    res.invalid ? "invalid" : assessRisk(res.chain, res.address, res.hasSpent, res.isContract, res.p2pkFunded ?? null)
   );
         setCheckedAt(new Date());
         setAddrCount((c) => {
@@ -2159,6 +2254,57 @@ useEffect(() => {
 
               {/* Row 2: chart + ring column */}
               <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+                {savedChecks.length > 0 && (
+                  <Card className="reveal bleed-bl p-5 lg:col-span-2">
+                    <Eyebrow>Saved checks</Eyebrow>
+                    <ul className="mt-3 space-y-2">
+                      {savedChecks.slice(0, 5).map((s) => (
+                        <li
+                          key={`${s.chain}:${s.address}`}
+                          className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-pill px-2.5 py-2"
+                        >
+                          <span className="shrink-0 rounded-md border border-edge bg-card px-1.5 py-0.5 text-[10px] uppercase text-fg">
+                            {s.chain === "eth" ? "EVM" : s.chain}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate font-mono-app text-[11px] text-faint">
+                            {s.address.slice(0, 10)}…{s.address.slice(-6)}
+                          </span>
+                          <span
+                            className={`shrink-0 text-[10px] uppercase tracking-wide ${
+                              s.verdict === "exposed"
+                                ? "text-[#DC2626]"
+                                : s.verdict === "safe_for_now"
+                                  ? "text-safe"
+                                  : "text-faint"
+                            }`}
+                          >
+                            {s.label}
+                          </span>
+                          <span className="hidden shrink-0 text-[10px] text-faint sm:inline">
+                            {new Date(s.savedAt).toLocaleDateString()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => runCheck(s.address)}
+                            className="focus-ring shrink-0 rounded-lg border border-edge bg-card px-2 py-1 text-[10px] text-faint hover:text-fg"
+                          >
+                            Recheck
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              persistSaved(savedChecks.filter((x) => x !== s))
+                            }
+                            aria-label={`Remove saved check ${s.address}`}
+                            className="focus-ring shrink-0 rounded-lg p-1 text-[10px] text-faint hover:text-fg"
+                          >
+                            ✕
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                )}
                 <Card className="reveal bleed-bl p-5 lg:col-span-2">
                   <Eyebrow>Network Reference</Eyebrow>
                   <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
@@ -2791,6 +2937,26 @@ useEffect(() => {
                 For security issues or false verdict reports, include the wallet
                 address and chain in your DM.
               </p>
+              <div className="mt-8">
+                <p className="text-[11px] uppercase tracking-[0.14em] text-faint">
+                  Common questions
+                </p>
+                <div className="mt-3 space-y-2">
+                  {HELP_QA.map((q) => (
+                    <button
+                      key={q.anchor}
+                      type="button"
+                      onClick={() => openDocsAt(q.anchor)}
+                      className="focus-ring flex w-full items-center justify-between gap-3 rounded-xl border border-edge bg-card px-3 py-2.5 text-left transition hover:bg-pill"
+                    >
+                      <span className="text-xs text-fg">{q.q}</span>
+                      <span className="shrink-0 text-[11px] text-royal">
+                        Open in Docs →
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 
@@ -2964,7 +3130,7 @@ creation, and every Solana address is a public key by design.
 
                 {/* 3 — Verdict meanings */}
                 <Card className="reveal p-5">
-                  <p className="text-sm text-fg">
+                  <p id="doc-verdict" className="text-sm text-fg">
                     3 · Verdict meanings
                   </p>
                   <div className="mt-3 divide-y divide-edge">
@@ -2988,7 +3154,7 @@ creation, and every Solana address is a public key by design.
 
                 {/* 4 — Supported chains */}
                 <Card className="reveal p-5">
-                  <p className="text-sm text-fg">
+                  <p id="doc-chains" className="text-sm text-fg">
                     4 · Supported chains
                   </p>
                   <div className="mt-3 divide-y divide-edge">
@@ -3023,7 +3189,7 @@ creation, and every Solana address is a public key by design.
 
                 {/* 6 — Data & privacy */}
                 <Card className="reveal p-5">
-                  <p className="text-sm text-fg">
+                  <p id="doc-privacy" className="text-sm text-fg">
                     6 · Data &amp; privacy
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-faint">
@@ -3231,6 +3397,46 @@ creation, and every Solana address is a public key by design.
                     {copied ? "Copied" : "Copy"}
                   </button>
                 </div>
+                  {/* Save/Share are skipped for unsupported or invalid results. */}
+                  {result.chain !== "trx" &&
+                    result.chain !== "unknown" &&
+                    verdict !== "invalid" &&
+                    verdict !== "unknown" && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={toggleSaved}
+                          className="focus-ring inline-flex items-center gap-1 rounded-lg border border-edge bg-pill px-2 py-1 text-[11px] text-faint hover:text-fg"
+                          aria-label={savedChecks.some((s) => s.chain === result.chain && s.address === result.address)
+                            ? "Remove saved check"
+                            : "Save check"}
+                        >
+                          <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                            <path d="M6 3h12v18l-6-4-6 4V3z" strokeLinejoin="round" />
+                          </svg>
+                          {savedChecks.some((s) => s.chain === result.chain && s.address === result.address)
+                            ? "Saved"
+                            : "Save"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={shareResult}
+                          className="focus-ring inline-flex items-center gap-1 rounded-lg border border-edge bg-pill px-2 py-1 text-[11px] text-faint hover:text-fg"
+                          aria-label="Copy share link"
+                        >
+                          <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                            <circle cx="6" cy="12" r="2.5" />
+                            <circle cx="18" cy="6" r="2.5" />
+                            <circle cx="18" cy="18" r="2.5" />
+                            <path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6" />
+                          </svg>
+                          {linkCopied ? "Link copied" : "Share link"}
+                        </button>
+                        <span className="text-[10px] text-faint">
+                          Share link includes the address
+                        </span>
+                      </div>
+                    )}
 
                 {checkedAt && (
                   <p className="mt-3 text-xs text-faint">

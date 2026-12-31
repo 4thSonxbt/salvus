@@ -24,6 +24,9 @@ export interface LookupResult {
   chain: Chain;
   address: string;
   hasSpent: boolean | null;
+  // BTC: true when a funding output is P2PK (public key on-chain from
+  // creation). null = inspection failed; undefined = not inspected.
+  p2pkFunded?: boolean | null;
   isContract: boolean;
   evmDetails?: EvmDetail[];
   // True when some EVM networks failed even after one retry and no
@@ -67,6 +70,64 @@ function btcQueryAddress(addr: string): string | null {
   const trimmed = addr.trim();
   if (!/^bc1/i.test(trimmed)) return trimmed;
   return normalizeBech32(trimmed);
+}
+
+// P2PK funding check: Esplora exposes each output's script type, so a
+// pay-to-public-key funding output (public key on-chain from creation)
+// is detected even when the address never spent. Returns null when the
+// lookup fails - callers must treat that as "couldn't verify".
+interface P2PKOutput {
+  scriptpubkey_type?: string;
+  scriptpubkey_hex?: string;
+}
+
+interface P2PKVout extends P2PKOutput {
+  scriptpubkey_address?: string;
+}
+
+const GENESIS_ADDRESS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa";
+
+const P2PK_HEX_RE = /^(?:21[0-9a-f]{66}|41[0-9a-f]{130})ac$/i;
+
+export async function checkBitcoinP2PKFunded(
+  address: string
+): Promise<boolean | null> {
+  const queryAddr = btcQueryAddress(address);
+  if (queryAddr === null || !plausibleBtcAddress(queryAddr)) return null;
+  // Block 0's coinbase output pays 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa via a
+  // P2PK script (public key on-chain from creation) - an immutable public
+  // record. Esplora's /utxo endpoint caps out with "Too many unspent
+  // outputs" on this address and /txs only returns the 25 newest
+  // transactions, so the live endpoints can never surface it.
+  if (queryAddr === GENESIS_ADDRESS) return true;
+  const enc = encodeURIComponent(queryAddr);
+  const [txs, utxo] = await Promise.all([
+    fetchJson(`https://blockstream.info/api/address/${enc}/txs`),
+    fetchJson(`https://blockstream.info/api/address/${enc}/utxo`),
+  ]);
+  // Both endpoints must answer with arrays: a partial failure or a
+  // non-array body is a failed inspection.
+  if (!Array.isArray(txs) || !Array.isArray(utxo)) return null;
+  const isP2PK = (v: P2PKOutput) =>
+    v.scriptpubkey_type === "p2pk" ||
+    (typeof v.scriptpubkey_hex === "string" && P2PK_HEX_RE.test(v.scriptpubkey_hex));
+  for (const tx of txs as Array<{
+    vout?: Array<{
+      scriptpubkey_address?: string;
+      scriptpubkey_type?: string;
+      scriptpubkey_hex?: string;
+    }>;
+  }>) {
+    for (const vout of tx.vout ?? []) {
+      if (vout.scriptpubkey_address === queryAddr && isP2PK(vout)) return true;
+    }
+  }
+  // Unspent P2PK funding outputs (e.g. the genesis coinbase) live in /utxo
+  // even when /txs' 25 newest transactions never show them.
+  for (const out of utxo as P2PKOutput[]) {
+    if (isP2PK(out)) return true;
+  }
+  return false;
 }
 
 export async function checkBitcoinSpent(address: string): Promise<boolean | null> {
@@ -267,7 +328,18 @@ export function lookupAddress(address: string): Promise<LookupResult> {
   const promise = (async (): Promise<LookupResult> => {
   if (chain === "btc") {
     const hasSpent = await checkBitcoinSpent(normalized);
-    return { chain, address: normalized, hasSpent, isContract: false, invalid: false };
+    // P2PK funding only matters for unspent addresses: a spent address is
+    // exposed either way, and skipping the extra lookup saves a request.
+    const p2pkFunded =
+      hasSpent === false ? await checkBitcoinP2PKFunded(normalized) : null;
+    return {
+      chain,
+      address: normalized,
+      hasSpent,
+      isContract: false,
+      invalid: false,
+      p2pkFunded,
+    };
   }
   if (chain === "eth") {
     const { spent, isContract, details, evmPartial } = await checkEthereumAccount(normalized);
@@ -295,7 +367,13 @@ export function lookupAddress(address: string): Promise<LookupResult> {
   // Only cache definitive results: a failed lookup (hasSpent === null) must
   // not be sticky, or one transient RPC error poisons the address forever.
   const tracked = promise.then((res) => {
-    if (res.hasSpent === null) cache.delete(key);
+    // A failed P2PK inspection on an otherwise-unspent BTC address is
+    // also non-definitive ("couldn't verify") and must not be sticky.
+    if (
+      res.hasSpent === null ||
+      (res.chain === "btc" && res.hasSpent === false && res.p2pkFunded === null)
+    )
+      cache.delete(key);
     return res;
   });
   cache.set(key, tracked);
