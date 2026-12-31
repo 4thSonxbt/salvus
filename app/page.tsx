@@ -255,27 +255,42 @@ const VERDICT_DOCS = [
 
 const CHAIN_DOCS = [
   {
-    chain: "BTC",
+    chain: "btc",
     name: "Bitcoin (BTC)",
     note: "Taproot and P2PK expose the key from the moment the address is created, by design; unspent P2PKH/P2WPKH stay hidden behind a hash.",
   },
   {
-    chain: "EVM",
+    chain: "eth",
     name: "Ethereum (ETH)",
     note: "EOAs are exposed after their first send on any EVM network; EIP-7702 delegated EOAs are treated as accounts.",
   },
   {
-    chain: "EVM",
-    name: "Base · Arbitrum · Optimism · Polygon (EVM L2s)",
-    note: "Same 0x account model as Ethereum — one address is checked across all five EVM networks, and exposure on any one is exposure across all of them.",
+    chain: "base",
+    name: "Base (EVM L2)",
+    note: "EVM L2 with the same 0x account model as Ethereum — checked across all five EVM networks.",
   },
   {
-    chain: "SOL",
+    chain: "arbitrum",
+    name: "Arbitrum (EVM L2)",
+    note: "EVM L2 with the same 0x account model as Ethereum — checked across all five EVM networks.",
+  },
+  {
+    chain: "optimism",
+    name: "Optimism (EVM L2)",
+    note: "EVM L2 with the same 0x account model as Ethereum — checked across all five EVM networks.",
+  },
+  {
+    chain: "polygon",
+    name: "Polygon (EVM L2)",
+    note: "EVM L2 with the same 0x account model as Ethereum — checked across all five EVM networks.",
+  },
+  {
+    chain: "sol",
     name: "Solana (SOL)",
     note: "Every Solana address is an Ed25519 public key, so always exposed.",
   },
   {
-    chain: "TRON",
+    chain: "tron",
     name: "Tron (not supported)",
     note: "Tron addresses (starting with T, 34 chars) are never checked or classified as Solana — they report as Couldn't verify.",
   },
@@ -460,51 +475,36 @@ function usePrefersReducedMotion() {
 
 /* ---------------- Coin marks (inline SVG, no deps) ---------------- */
 
+const CHAIN_LOGOS: Record<string, string> = {
+  btc: "/logos/bitcoin.png",
+  eth: "/logos/ethereum.png",
+  base: "/logos/base.svg",
+  arbitrum: "/logos/arbitrum.jpg",
+  optimism: "/logos/optimism.png",
+  polygon: "/logos/polygon.png",
+  sol: "/logos/solana.png",
+};
+
 function CoinMark({ chain, size = 16 }: { chain: string; size?: number }) {
   let c = chain.toLowerCase();
   // Readiness ids map onto the canonical coin keys.
   if (c === "bitcoin") c = "btc";
   if (c === "ethereum") c = "eth";
-  if (c === "evm") c = "eth";
   if (c === "solana") c = "sol";
-  if (c === "btc") {
+  const logo = CHAIN_LOGOS[c];
+  if (logo) {
     return (
-      <svg
+      <img
+        src={logo}
         width={size}
         height={size}
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <circle cx="12" cy="12" r="12" fill="#F7931A" />
-        <text
-          x="12"
-          y="16.8"
-          textAnchor="middle"
-          fontSize="14"
-          fontWeight="700"
-          fill="#fff"
-          fontFamily="inherit"
-        >
-          ₿
-        </text>
-      </svg>
+        alt=""
+        className="shrink-0 rounded-full object-cover"
+      />
     );
   }
-  if (c === "eth") {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <path d="M12 2L5.6 12.2 12 16l6.4-3.8L12 2z" fill="#627EEA" />
-        <path d="M12 22l6.4-8.4L12 17.4 5.6 13.6 12 22z" fill="#627EEA" opacity="0.65" />
-      </svg>
-    );
-  }
+  // Neutral mark for chains without a logo (e.g. Tron): never fall back to
+  // another chain's symbol.
   return (
     <svg
       width={size}
@@ -513,10 +513,18 @@ function CoinMark({ chain, size = 16 }: { chain: string; size?: number }) {
       aria-hidden="true"
       className="shrink-0"
     >
-      <circle cx="12" cy="12" r="12" fill="#111827" />
-      <path d="M7 9.2l2.2-2h8l-2.2 2H7z" fill="#14F195" />
-      <path d="M7 13.2l2.2-2h8l-2.2 2H7z" fill="#14F195" opacity="0.8" />
-      <path d="M7 17.2l2.2-2h8l-2.2 2H7z" fill="#14F195" opacity="0.6" />
+      <circle cx="12" cy="12" r="12" fill="#64748B" />
+      <text
+        x="12"
+        y="16.5"
+        textAnchor="middle"
+        fontSize="12"
+        fontWeight="700"
+        fill="#fff"
+        fontFamily="inherit"
+      >
+        {c.charAt(0).toUpperCase()}
+      </text>
     </svg>
   );
 }
@@ -2868,7 +2876,7 @@ creation, and every Solana address is a public key by design.
 
                 {/* 7 — Readiness Index */}
       <Card className="reveal p-5">
-        <Eyebrow>7 · Readiness Index</Eyebrow>
+        <p className="text-sm text-fg">7 · Readiness Index</p>
         <p className="mt-2 text-xs leading-relaxed text-faint">
           The Readiness Index in the sidebar is a curated scoreboard of public
           post-quantum migration status across major chains, with per-chain
