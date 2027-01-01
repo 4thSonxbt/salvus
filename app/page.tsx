@@ -484,7 +484,7 @@ function LandingCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-[#E5EAF2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+    <div className="glass-card rounded-2xl p-5">
       <div className="flex min-h-[130px] items-center justify-center pb-4">
         {children}
       </div>
@@ -1755,7 +1755,7 @@ useEffect(() => {
 
   if (!gatePassed) {
     return (
-      <div className="min-h-screen bg-[#FAFBFD] text-[#0F172A]">
+      <div className="min-h-screen bg-white text-[#0F172A]">
         <div className="mx-auto w-full max-w-[1080px] px-4 py-6 sm:px-6 sm:py-8">
           <header className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-lg font-bold uppercase tracking-wide">
@@ -1784,7 +1784,7 @@ useEffect(() => {
             </p>
           </section>
 
-          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="landing-cards-wash mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
             <LandingCard
               title="Chain Support"
               desc="Check BTC, ETH, L2s, and SOL for quantum exposure."
