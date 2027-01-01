@@ -527,6 +527,121 @@ function ThemeToggle() {
  );
 }
 
+function DarkModeMockup() {
+ const [previewDark, setPreviewDark] = useState(false);
+ useEffect(() => {
+  // Reduced motion: keep the mockup static (light), no auto-cycling.
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const id = window.setInterval(() => setPreviewDark((d) => !d), 5000);
+  return () => window.clearInterval(id);
+ }, []);
+ const T = "transition-all duration-500 ease-in-out motion-reduce:transition-none";
+ const rows = [
+  {
+   label: "Quick Check",
+   icon: <path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" />,
+  },
+  {
+   label: "Ask Salvus",
+   icon: <path d="M12 4l1.5 4.5L18 10l-4.5 1.5L12 16l-1.5-4.5L6 10l4.5-1.5L12 4z" />,
+  },
+  {
+   label: "Quantum Calendar",
+   icon: (
+    <>
+     <rect x="4" y="6" width="16" height="14" rx="2" />
+     <path d="M8 3v5m8-5v5M4 11h16" />
+    </>
+   ),
+  },
+  {
+   label: "Readiness Index",
+   icon: <path d="M5 20V10m7 10V4m7 16v-7" />,
+  },
+ ];
+ return (
+  <div
+   aria-hidden="true"
+   className="flex w-full items-center justify-center gap-3"
+  >
+   <div
+    className={`flex h-[26px] w-12 shrink-0 items-center rounded-full p-[2px] ${T} ${
+     previewDark ? "bg-[rgba(37,99,235,0.45)]" : "bg-[#E2E8F0]"
+    }`}
+   >
+    <div
+     className={`flex h-[22px] w-[22px] items-center justify-center rounded-full bg-white shadow-sm ${T} ${
+      previewDark ? "translate-x-[22px]" : "translate-x-0"
+     }`}
+    >
+     {previewDark ? (
+      <svg
+       viewBox="0 0 24 24"
+       className="h-3 w-3 text-[#7CA1F3]"
+       fill="none"
+       stroke="currentColor"
+       strokeWidth="2"
+       strokeLinecap="round"
+       strokeLinejoin="round"
+      >
+       <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+      </svg>
+     ) : (
+      <svg
+       viewBox="0 0 24 24"
+       className="h-3 w-3 text-[#2563EB]"
+       fill="none"
+       stroke="currentColor"
+       strokeWidth="2"
+       strokeLinecap="round"
+      >
+       <circle cx="12" cy="12" r="4" />
+       <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4l1.4-1.4" />
+      </svg>
+     )}
+    </div>
+   </div>
+   <div
+    className={`w-[150px] shrink-0 rotate-[3deg] space-y-1 rounded-xl border p-2 ${T} ${
+     previewDark
+      ? "border-[rgba(255,255,255,0.14)] bg-[#0B0B0B]"
+      : "border-[#E2E8F0] bg-white"
+    }`}
+   >
+    {rows.map((row) => (
+     <div
+      key={row.label}
+      className={`flex items-center gap-2 rounded-lg px-2 py-1.5 ${T} ${
+       previewDark ? "bg-[rgba(255,255,255,0.05)]" : "bg-[#F1F5F9]"
+      }`}
+     >
+      <svg
+       viewBox="0 0 24 24"
+       className={`h-3.5 w-3.5 shrink-0 ${T} ${
+        previewDark ? "text-[#7CA1F3]" : "text-[#1D4ED8]"
+       }`}
+       fill="none"
+       stroke="currentColor"
+       strokeWidth="1.6"
+       strokeLinecap="round"
+       strokeLinejoin="round"
+      >
+       {row.icon}
+      </svg>
+      <span
+       className={`truncate text-[10px] font-medium ${T} ${
+        previewDark ? "text-white" : "text-[#090E1A]"
+       }`}
+      >
+       {row.label}
+      </span>
+     </div>
+    ))}
+   </div>
+  </div>
+ );
+}
+
 function LandingCard({
   title,
   desc,
@@ -1982,6 +2097,13 @@ useEffect(() => {
                 </div>
               </div>
             </LandingCard>
+
+<LandingCard
+ title="Dark mode"
+ desc="Want to check at night? We got you covered."
+>
+ <DarkModeMockup />
+</LandingCard>
           </div>
 
           <footer className="py-8 text-center">
