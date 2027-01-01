@@ -1784,7 +1784,7 @@ useEffect(() => {
             </p>
           </section>
 
-          <div className="landing-cards-wash mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
             <LandingCard
               title="Chain Support"
               desc="Check BTC, ETH, L2s, and SOL for quantum exposure."

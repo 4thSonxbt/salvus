@@ -348,34 +348,24 @@ body {
   }
 }
 
-/* Pale cool glass surface for landing feature cards (Context.dev-style). */
+/* Self-contained pale cool glass surface for landing feature cards. */
 .glass-card {
-  background: rgba(244, 248, 255, 0.78);
+  background: rgba(244, 248, 254, 0.92);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  border: 1px solid rgba(37, 99, 235, 0.12);
+  border: 1px solid rgba(37, 99, 235, 0.14);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 10px 30px rgba(29, 78, 216, 0.06),
-    0 2px 6px rgba(15, 23, 42, 0.03);
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    0 1px 2px rgba(15, 23, 42, 0.03);
   transition:
     border-color 200ms ease,
-    box-shadow 200ms ease,
-    background-color 200ms ease;
+    box-shadow 200ms ease;
 }
 .glass-card:hover {
-  border-color: rgba(37, 99, 235, 0.22);
+  border-color: rgba(37, 99, 235, 0.24);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 14px 36px rgba(29, 78, 216, 0.1),
-    0 2px 6px rgba(15, 23, 42, 0.04);
-}
-
-/* Soft cool radial wash behind the landing feature grid. */
-.landing-cards-wash {
-  background-image: radial-gradient(
-    900px 500px at 50% 30%,
-    rgba(219, 234, 254, 0.55),
-    transparent 70%
-  );
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 3px 8px rgba(15, 23, 42, 0.05),
+    0 1px 2px rgba(15, 23, 42, 0.03);
 }
