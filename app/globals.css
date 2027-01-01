@@ -369,3 +369,103 @@ body {
     0 3px 8px rgba(15, 23, 42, 0.05),
     0 1px 2px rgba(15, 23, 42, 0.03);
 }
+
+:root {
+  color-scheme: light;
+  --ring-inactive: #E2E8F0;
+  --svg-border: #E4EBF5;
+  --svg-muted: #5B6476;
+  --chart-grid: #E5EAF2;
+  --chart-line: rgb(var(--fg));
+}
+
+/* Dark theme: true black, hairlines, single blue accent (Context.dev discipline). */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ring-inactive: rgba(255, 255, 255, 0.12);
+  --svg-border: rgba(255, 255, 255, 0.14);
+  --svg-muted: rgba(255, 255, 255, 0.64);
+  --chart-grid: rgba(255, 255, 255, 0.12);
+  --chart-line: #93C5FD;
+  --bg: 0 0 0;
+  --panel: 10 10 10;
+  --card: 11 11 11;
+  --edge: 255 255 255;
+  --pill: 17 18 20;
+  --active: 37 99 235;
+  --muted: 255 255 255;
+  --fg: 255 255 255;
+}
+[data-theme="dark"] body {
+  background: #000000;
+}
+/* Hairline edge instead of solid white; faint text stays translucent. */
+[data-theme="dark"] .border-edge,
+[data-theme="dark"] .border-edge\/70 {
+  border-color: rgb(255 255 255 / 0.14);
+}
+[data-theme="dark"] .text-faint {
+  color: rgb(255 255 255 / 0.64);
+}
+[data-theme="dark"] .bg-faint {
+  background-color: rgb(255 255 255 / 0.48);
+}
+[data-theme="dark"] .bg-active {
+  background-color: rgb(37 99 235 / 0.16);
+}
+[data-theme="dark"] .hover\:bg-active\/50:hover {
+  background-color: rgb(37 99 235 / 0.28);
+}
+[data-theme="dark"] .hover\:bg-active:hover {
+  background-color: rgb(37 99 235 / 0.24);
+}
+[data-theme="dark"] .text-night {
+  color: #ffffff;
+}
+
+/* Dark glass landing feature cards. */
+[data-theme="dark"] .glass-card {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 2px 6px rgba(0, 0, 0, 0.4),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+}
+[data-theme="dark"] .glass-card:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 3px 8px rgba(0, 0, 0, 0.5),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* Theme toggle: transparent in light, soft blue wash circle in dark. */
+.theme-toggle {
+  background: transparent;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+.theme-toggle:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+[data-theme="dark"] .theme-toggle {
+  background: rgba(37, 99, 235, 0.16);
+}
+[data-theme="dark"] .theme-toggle:hover {
+  background: rgba(37, 99, 235, 0.26);
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle {
+    transition: none;
+  }
+}
+
+[data-theme="dark"] .trend-line {
+  filter: drop-shadow(0 0 6px rgba(147, 197, 253, 0.45));
+}
+[data-theme="dark"] .bg-fg.text-night {
+  background-color: rgb(37 99 235 / 0.16);
+  color: #7CA1F3;
+}

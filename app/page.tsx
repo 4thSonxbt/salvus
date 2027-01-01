@@ -472,6 +472,61 @@ function insightsFor(res: LookupResult, verdict: Verdict): {
 }
 
 
+function ThemeToggle() {
+ const [dark, setDark] = useState(false);
+ useEffect(() => {
+  setDark(document.documentElement.dataset.theme === "dark");
+ }, []);
+ const toggle = () => {
+  const next = dark ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try {
+   window.localStorage.setItem("salvus-theme", next);
+  } catch {}
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", next === "dark" ? "#000000" : "#ffffff");
+  setDark(!dark);
+ };
+ const label = dark ? "Switch to light theme" : "Switch to dark theme";
+ return (
+  <button
+   type="button"
+   onClick={toggle}
+   aria-label={label}
+   title={label}
+   className="theme-toggle focus-ring inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+  >
+   {dark ? (
+    <svg
+     viewBox="0 0 24 24"
+     className="h-[18px] w-[18px] text-[#7CA1F3]"
+     fill="none"
+     stroke="currentColor"
+     strokeWidth="1.6"
+     strokeLinecap="round"
+     aria-hidden="true"
+    >
+     <circle cx="12" cy="12" r="4" />
+     <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4l1.4-1.4" />
+    </svg>
+   ) : (
+    <svg
+     viewBox="0 0 24 24"
+     className="h-[18px] w-[18px] text-[#090E1A] dark:text-[rgba(255,255,255,0.86)]"
+     fill="none"
+     stroke="currentColor"
+     strokeWidth="1.6"
+     strokeLinecap="round"
+     strokeLinejoin="round"
+     aria-hidden="true"
+    >
+     <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+    </svg>
+   )}
+  </button>
+ );
+}
+
 function LandingCard({
   title,
   desc,
@@ -489,12 +544,12 @@ function LandingCard({
         {children}
       </div>
       {eyebrow && (
-        <p className="pb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1E40AF]">
+        <p className="pb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1E40AF] dark:text-[#7CA1F3]">
           {eyebrow}
         </p>
       )}
-      <h3 className="text-sm font-bold text-[#0F172A]">{title}</h3>
-      <p className="mt-1 text-xs leading-relaxed text-[#64748B]">{desc}</p>
+      <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">{title}</h3>
+      <p className="mt-1 text-xs leading-relaxed text-[#64748B] dark:text-[rgba(255,255,255,0.64)]">{desc}</p>
     </div>
   );
 }
@@ -514,7 +569,7 @@ function MarqueeRow({ chains, reverse = false }: { chains: string[]; reverse?: b
         {doubled.map((c, i) => (
           <span
             key={`${c}-${i}`}
-            className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5EAF2] bg-white"
+            className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5EAF2] dark:border-[rgba(255,255,255,0.14)] bg-white dark:bg-[#0B0B0B]"
           >
             <CoinMark chain={c} size={18} />
           </span>
@@ -721,7 +776,7 @@ function MilestoneArt({ kind }: { kind: string }) {
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.05em] text-[#1E40AF]">
+    <p className="text-xs font-semibold uppercase tracking-[0.05em] text-[#1E40AF] dark:text-[#7CA1F3]">
       {children}
     </p>
   );
@@ -753,7 +808,7 @@ function Card({
   return (
     <div
       id={id}
-      className={`rounded-2xl border border-[#E2E8F0] bg-card shadow-[0_2px_10px_rgba(15,23,42,0.03)] ${className}`}
+      className={`rounded-2xl border border-[#E2E8F0] dark:border-[rgba(255,255,255,0.10)] bg-card shadow-[0_2px_10px_rgba(15,23,42,0.03)] ${className}`}
     >
       {children}
     </div>
@@ -771,7 +826,7 @@ function PillButton({
     <button
       type="button"
       onClick={onClick}
-      className="focus-ring inline-flex items-center gap-1.5 rounded-full border-[#E2E8F0] bg-white px-3 py-1.5 text-sm text-[#475569] transition-colors hover:border-edge hover:text-fg"
+      className="focus-ring inline-flex items-center gap-1.5 rounded-full border-[#E2E8F0] dark:border-[rgba(255,255,255,0.10)] bg-white dark:bg-[#0B0B0B] px-3 py-1.5 text-sm text-[#475569] dark:text-[rgba(255,255,255,0.64)] transition-colors hover:border-edge hover:text-fg"
     >
       {children}
     </button>
@@ -850,7 +905,7 @@ function TickRing({ verdict }: { verdict: Verdict | null }) {
             rx="1.25"
             // Open arc: 250° sweep with the gap centered at the bottom.
             transform={`rotate(${235 + (i * 250) / (TICKS - 1)} 88 88)`}
-            fill={i < lit ? cfg.color : "#E2E8F0"}
+            fill={i < lit ? cfg.color : "var(--ring-inactive)"}
             style={
               i < lit
                 ? { filter: `drop-shadow(0 0 4px ${cfg.color}66)` }
@@ -869,7 +924,7 @@ function TickRing({ verdict }: { verdict: Verdict | null }) {
             SAFE FOR NOW
           </p>
         ) : (
-          <p className="font-bold text-3xl leading-none tracking-tight tabular-nums text-[#090E1A]">
+          <p className="font-bold text-3xl leading-none tracking-tight tabular-nums text-[#090E1A] dark:text-white">
             {cfg.pct === null ? riskDisplay(verdict) : `${Math.round(animPct)}%`}
           </p>
         )}
@@ -922,7 +977,7 @@ function TrendChart({ theme = "light" }: { theme?: Theme }) {
           </linearGradient>
         </defs>
         {gridY.map((y) => (
-          <line key={y} x1="0" x2={W} y1={y} y2={y} stroke="rgb(var(--edge))" strokeWidth="1" />
+          <line key={y} x1="0" x2={W} y1={y} y2={y} stroke="var(--svg-border)" strokeWidth="1" />
         ))}
         {/* 2027 migration window */}
         <line
@@ -939,17 +994,17 @@ function TrendChart({ theme = "light" }: { theme?: Theme }) {
         <path
  d={path}
  fill="none"
- stroke={theme === "dark" ? "#93C5FD" : "rgb(var(--fg))"}
+ stroke="var(--chart-line)"
  strokeWidth="2"
  strokeLinecap="round"
- style={theme === "dark" ? { filter: "drop-shadow(0 0 6px rgba(147,197,253,0.45))" } : undefined}
+ className="trend-line"
 />
         {/* static endpoint halo */}
         <circle cx={last[0]} cy={last[1]} r="9" fill="#1D4ED8" opacity="0.15" />
         <circle cx={last[0]} cy={last[1]} r="4" fill="#1D4ED8" stroke="rgb(var(--card))" strokeWidth="2" />
       </svg>
       {/* floating tooltip */}
-      <div className="absolute right-6 top-4 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 shadow-[0_2px_8px_rgba(15,23,42,0.08)]">
+      <div className="absolute right-6 top-4 rounded-xl border border-[#E2E8F0] dark:border-[rgba(255,255,255,0.10)] bg-white dark:bg-[#0B0B0B] px-3 py-2 shadow-[0_2px_8px_rgba(15,23,42,0.08)]">
         <p className="text-[11px] text-faint">2027</p>
         <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold">
           <span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden="true" />
@@ -1739,7 +1794,7 @@ useEffect(() => {
             : { cls: "bg-faint", text: "No address checked yet" };
   const statusPill =
     verdict === "invalid"
-      ? { label: "Invalid", cls: "bg-pill text-[#475569]" }
+      ? { label: "Invalid", cls: "bg-pill text-[#475569] dark:text-[rgba(255,255,255,0.64)]" }
       : verdict === "exposed"
       ? { label: "At Risk", cls: "bg-danger/15 text-danger" }
       : verdict === "safe_for_now"
@@ -1755,20 +1810,21 @@ useEffect(() => {
 
   if (!gatePassed) {
     return (
-      <div className="min-h-screen bg-white text-[#0F172A]">
+      <div className="min-h-screen bg-white dark:bg-black text-[#0F172A] dark:text-white">
         <div className="mx-auto w-full max-w-[1080px] px-4 py-6 sm:px-6 sm:py-8">
           <header className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-lg font-bold uppercase tracking-wide">
               Salvus
             </span>
+<ThemeToggle />
           </header>
 
           <section className="mx-auto mt-10 max-w-[720px] text-center sm:mt-14">
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#1E40AF]">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#1E40AF] dark:text-[#7CA1F3]">
               Quantum Exposure Checker
             </p>
-            <h1 className="mt-3 text-4xl font-medium tracking-[-0.04em] text-[#090E1A] sm:text-5xl md:text-[56px] md:leading-[1.08]">
-              Know your <span className="text-[#2563EB]">quantum</span>{" "}
+            <h1 className="mt-3 text-4xl font-medium tracking-[-0.04em] text-[#090E1A] dark:text-white sm:text-5xl md:text-[56px] md:leading-[1.08]">
+              Know your <span className="text-[#2563EB] dark:text-[#7CA1F3]">quantum</span>{" "}
               exposure.
             </h1>
             <button
@@ -1778,7 +1834,7 @@ useEffect(() => {
             >
               Launch Tool →
             </button>
-            <p className="mt-3 text-xs text-[#64748B]">
+            <p className="mt-3 text-xs text-[#64748B] dark:text-[rgba(255,255,255,0.64)]">
               Public address only. No wallet connection. Never asks for a seed
               phrase.
             </p>
@@ -1814,17 +1870,17 @@ useEffect(() => {
               title="Nothing to install"
               desc="Salvus runs in the browser. No download required."
             >
-              <div className="w-full max-w-[320px] overflow-hidden rounded-xl border border-[#E5EAF2] bg-white shadow-sm">
-                <div className="flex items-center gap-1.5 border-b border-[#E5EAF2] px-3 py-2">
+              <div className="w-full max-w-[320px] overflow-hidden rounded-xl border border-[#E5EAF2] dark:border-[rgba(255,255,255,0.14)] bg-white dark:bg-[#0B0B0B] shadow-sm">
+                <div className="flex items-center gap-1.5 border-b border-[#E5EAF2] dark:border-[rgba(255,255,255,0.14)] px-3 py-2">
                   <span className="h-2 w-2 rounded-full bg-[#EF4444]" />
                   <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
                   <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
-                  <span className="ml-2 text-[10px] font-medium text-[#64748B]">
+                  <span className="ml-2 text-[10px] font-medium text-[#64748B] dark:text-[rgba(255,255,255,0.64)]">
                     salvus
                   </span>
                 </div>
                 <div className="px-3 py-3">
-                  <div className="rounded-lg bg-[#F1F5F9] px-3 py-2 text-[11px] text-[#475569]">
+                  <div className="rounded-lg bg-[#F1F5F9] dark:bg-[#111214] px-3 py-2 text-[11px] text-[#475569] dark:text-[rgba(255,255,255,0.64)]">
                     Paste a wallet address. No install.
                   </div>
                 </div>
@@ -1836,12 +1892,12 @@ useEffect(() => {
               desc="No wallet connection. Never asks for a seed phrase or private key."
             >
               <div className="relative w-full max-w-[320px]">
-                <div className="rounded-2xl border-2 border-dashed border-[#E5EAF2] px-4 pb-4 pt-6">
+                <div className="rounded-2xl border-2 border-dashed border-[#E5EAF2] dark:border-[rgba(255,255,255,0.14)] px-4 pb-4 pt-6">
                   <div className="grid grid-cols-4 gap-2">
                     {["target", "key", "shield", "eye"].map((k) => (
                       <span
                         key={k}
-                        className="flex h-10 items-center justify-center rounded-lg border border-[#E5EAF2] bg-white text-[#2563EB]"
+                        className="flex h-10 items-center justify-center rounded-lg border border-[#E5EAF2] dark:border-[rgba(255,255,255,0.14)] bg-white dark:bg-[#0B0B0B] text-[#2563EB] dark:text-[#7CA1F3]"
                       >
                         <svg
                           viewBox="0 0 24 24"
@@ -1877,7 +1933,7 @@ useEffect(() => {
                     ))}
                   </div>
                 </div>
-                <span className="absolute -top-3.5 left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border border-[#E5EAF2] bg-white text-[#0F172A] shadow-sm">
+                <span className="absolute -top-3.5 left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border border-[#E5EAF2] dark:border-[rgba(255,255,255,0.14)] bg-white dark:bg-[#0B0B0B] text-[#0F172A] dark:text-white shadow-sm">
                   <svg
                     viewBox="0 0 24 24"
                     className="h-3.5 w-3.5"
@@ -1917,10 +1973,10 @@ useEffect(() => {
               desc="Ask Salvus explains a verdict in plain language."
             >
               <div className="w-full max-w-[320px] space-y-2">
-                <div className="ml-auto w-fit max-w-[80%] rounded-xl rounded-br-sm bg-[#EFF6FF] px-3 py-2 text-[11px] text-[#1D4ED8]">
+                <div className="ml-auto w-fit max-w-[80%] rounded-xl rounded-br-sm bg-[#EFF6FF] dark:bg-[rgba(37,99,235,0.16)] px-3 py-2 text-[11px] text-[#1D4ED8] dark:text-[#7CA1F3]">
                   What is quantum security?
                 </div>
-                <div className="w-fit max-w-[85%] rounded-xl rounded-bl-sm border border-[#E5EAF2] bg-white px-3 py-2 text-[11px] text-[#334155] shadow-sm">
+                <div className="w-fit max-w-[85%] rounded-xl rounded-bl-sm border border-[#E5EAF2] dark:border-[rgba(255,255,255,0.14)] bg-white dark:bg-[#0B0B0B] px-3 py-2 text-[11px] text-[#334155] dark:text-[rgba(255,255,255,0.86)] shadow-sm">
                   It protects crypto from future quantum computers that
                   could derive private keys from exposed public keys.
                 </div>
@@ -1929,14 +1985,14 @@ useEffect(() => {
           </div>
 
           <footer className="py-8 text-center">
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[#64748B] dark:text-[rgba(255,255,255,0.64)]">
               © 2027 Salvus. All rights reserved.
             </p>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#64748B]">
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#64748B] dark:text-[rgba(255,255,255,0.64)]">
               <button
                 type="button"
                 onClick={() => passGate("docs")}
-                className="focus-ring hover:text-[#334155]"
+                className="focus-ring hover:text-[#334155] dark:text-[rgba(255,255,255,0.86)]"
               >
                 Docs
               </button>
@@ -1944,7 +2000,7 @@ useEffect(() => {
               <button
                 type="button"
                 onClick={() => passGate("help")}
-                className="focus-ring hover:text-[#334155]"
+                className="focus-ring hover:text-[#334155] dark:text-[rgba(255,255,255,0.86)]"
               >
                 Help
               </button>
@@ -1953,7 +2009,7 @@ useEffect(() => {
                 href="https://x.com/4thsonxbt"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="focus-ring hover:text-[#334155]"
+                className="focus-ring hover:text-[#334155] dark:text-[rgba(255,255,255,0.86)]"
               >
                 Support on X
               </a>
@@ -1961,7 +2017,7 @@ useEffect(() => {
               <button
                 type="button"
                 onClick={() => setGateTermsOpen(true)}
-                className="focus-ring hover:text-[#334155]"
+                className="focus-ring hover:text-[#334155] dark:text-[rgba(255,255,255,0.86)]"
               >
                 Terms &amp; privacy
               </button>
@@ -2024,7 +2080,7 @@ useEffect(() => {
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="focus-ring rounded-lg p-1.5 text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-fg"
+            className="focus-ring rounded-lg p-1.5 text-[#64748B] dark:text-[rgba(255,255,255,0.64)] transition-colors hover:bg-[#F1F5F9] dark:bg-[#111214] hover:text-fg"
           >
             <Icon
               d={collapsed ? icons.chevronsRight : icons.chevronsLeft}
@@ -2049,8 +2105,8 @@ useEffect(() => {
                 collapsed ? "justify-center px-0 py-3" : "gap-3 px-3 py-3"
               } ${
                 view === item.id
-                  ? "border border-[#E2E8F0] bg-white text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-                  : "text-[#334155] hover:bg-[#F1F5F9]"
+                  ? "border border-[#E2E8F0] dark:border-[rgba(255,255,255,0.10)] bg-white dark:bg-[#0B0B0B] text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+                  : "text-[#334155] dark:text-[rgba(255,255,255,0.86)] hover:bg-[#F1F5F9] dark:bg-[#111214]"
               }`}
             >
               {view === item.id && (
@@ -2062,7 +2118,7 @@ useEffect(() => {
               <Icon
                 d={item.icon}
                 className={`h-[18px] w-[18px] shrink-0 ${
-                  view === item.id ? "text-royal" : "text-[#475569]"
+                  view === item.id ? "text-royal" : "text-[#475569] dark:text-[rgba(255,255,255,0.64)]"
                 }`}
               />
               <SideLabel collapsed={collapsed}>{item.label}</SideLabel>
@@ -2073,20 +2129,24 @@ useEffect(() => {
             onClick={resetSalvus}
             title="Refresh Salvus"
             aria-label="Refresh Salvus"
-            className={`focus-ring flex items-center rounded-xl text-[15px] tracking-tight text-[#334155] transition-colors hover:bg-[#F1F5F9] hover:text-fg ${
+            className={`focus-ring flex items-center rounded-xl text-[15px] tracking-tight text-[#334155] dark:text-[rgba(255,255,255,0.86)] transition-colors hover:bg-[#F1F5F9] dark:bg-[#111214] hover:text-fg ${
               collapsed ? "justify-center px-0 py-3" : "gap-3 px-3 py-3"
             }`}
           >
             <Icon
               d={icons.refresh}
-              className={`h-[18px] w-[18px] shrink-0 text-[#475569] ${spinning ? "animate-spin" : ""}`}
+              className={`h-[18px] w-[18px] shrink-0 text-[#475569] dark:text-[rgba(255,255,255,0.64)] ${spinning ? "animate-spin" : ""}`}
             />
             <SideLabel collapsed={collapsed}>Refresh Salvus</SideLabel>
           </button>
         </nav>
 
         <div className="mt-auto flex w-full flex-col items-center">
-          <div className="mb-1 flex w-full flex-col gap-1 border-t border-[#E5EAF2] pt-3">
+          <div className={`flex items-center py-0.5 ${collapsed ? "justify-center" : "gap-2.5 px-2.5"}`}>
+<ThemeToggle />
+{!collapsed && <span className="text-[13px] text-[#475569] dark:text-[rgba(255,255,255,0.64)]">Theme</span>}
+</div>
+<div className="mb-1 flex w-full flex-col gap-1 border-t border-[#E5EAF2] dark:border-[rgba(255,255,255,0.14)] pt-3">
             {(["Help Center", "Documentation"] as const).map((label, i) => (
               <button
                 key={label}
@@ -2097,7 +2157,7 @@ useEffect(() => {
                 className={`focus-ring flex items-center rounded-lg py-1.5 text-left text-[13px] hover:bg-active/50 hover:text-fg ${
                   (i === 0 && view === "help") || (i === 1 && view === "docs")
                     ? "text-fg"
-                    : "text-[#475569]"
+                    : "text-[#475569] dark:text-[rgba(255,255,255,0.64)]"
                 } ${collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"}`}
               >
                 <Icon d={i === 0 ? icons.help : icons.docs} className="h-4 w-4 shrink-0" />
@@ -2109,7 +2169,7 @@ useEffect(() => {
               onClick={exitToGate}
               title="Exit to landing"
               aria-label="Exit to landing"
-              className={`focus-ring flex items-center rounded-lg py-1.5 text-left text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg ${
+              className={`focus-ring flex items-center rounded-lg py-1.5 text-left text-[13px] text-[#475569] dark:text-[rgba(255,255,255,0.64)] transition-colors hover:bg-active/50 hover:text-fg ${
                 collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
               }`}
             >
@@ -2122,7 +2182,7 @@ useEffect(() => {
             href="https://x.com/4thsonxbt"
             target="_blank"
             rel="noopener noreferrer"
-            className={`focus-ring mt-3 flex w-full items-center rounded-lg border-t border-[#E5EAF2] py-1.5 pt-3 text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg ${
+            className={`focus-ring mt-3 flex w-full items-center rounded-lg border-t border-[#E5EAF2] dark:border-[rgba(255,255,255,0.14)] py-1.5 pt-3 text-[13px] text-[#475569] dark:text-[rgba(255,255,255,0.64)] transition-colors hover:bg-active/50 hover:text-fg ${
               collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
             }`}
           >
@@ -2156,7 +2216,7 @@ useEffect(() => {
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
                 aria-label="Close menu"
-                className="focus-ring rounded-lg p-1.5 text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-fg"
+                className="focus-ring rounded-lg p-1.5 text-[#64748B] dark:text-[rgba(255,255,255,0.64)] transition-colors hover:bg-[#F1F5F9] dark:bg-[#111214] hover:text-fg"
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
@@ -2178,14 +2238,14 @@ useEffect(() => {
                   }}
                   className={`focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] tracking-tight transition-colors ${
                     view === item.id
-                      ? "border border-[#E2E8F0] bg-white text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-                      : "text-[#334155] hover:bg-[#F1F5F9]"
+                      ? "border border-[#E2E8F0] dark:border-[rgba(255,255,255,0.10)] bg-white dark:bg-[#0B0B0B] text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
+                      : "text-[#334155] dark:text-[rgba(255,255,255,0.86)] hover:bg-[#F1F5F9] dark:bg-[#111214]"
                   }`}
                 >
                   <Icon
                     d={item.icon}
                     className={`h-[18px] w-[18px] shrink-0 ${
-                      view === item.id ? "text-royal" : "text-[#475569]"
+                      view === item.id ? "text-royal" : "text-[#475569] dark:text-[rgba(255,255,255,0.64)]"
                     }`}
                   />
                   {item.label}
@@ -2197,18 +2257,22 @@ useEffect(() => {
                   resetSalvus();
                   setMobileDrawerOpen(false);
                 }}
-                className="focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] tracking-tight text-[#334155] transition-colors hover:bg-[#F1F5F9] hover:text-fg"
+                className="focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] tracking-tight text-[#334155] dark:text-[rgba(255,255,255,0.86)] transition-colors hover:bg-[#F1F5F9] dark:bg-[#111214] hover:text-fg"
               >
                 <Icon
                   d={icons.refresh}
-                  className={`h-[18px] w-[18px] shrink-0 text-[#475569] ${spinning ? "animate-spin" : ""}`}
+                  className={`h-[18px] w-[18px] shrink-0 text-[#475569] dark:text-[rgba(255,255,255,0.64)] ${spinning ? "animate-spin" : ""}`}
                 />
                 Refresh Salvus
               </button>
             </nav>
 
             <div className="mt-auto flex w-full flex-col">
-              <div className="mb-1 flex w-full flex-col gap-1 border-t border-[#E5EAF2] pt-3">
+              <div className="flex items-center gap-2.5 px-2.5 pb-1">
+<ThemeToggle />
+<span className="text-[13px] text-[#475569] dark:text-[rgba(255,255,255,0.64)]">Theme</span>
+</div>
+<div className="mb-1 flex w-full flex-col gap-1 border-t border-[#E5EAF2] dark:border-[rgba(255,255,255,0.14)] pt-3">
                 {(["Help Center", "Documentation"] as const).map((label, i) => (
                   <button
                     key={label}
@@ -2220,7 +2284,7 @@ useEffect(() => {
                     className={`focus-ring flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-active/50 hover:text-fg ${
                       (i === 0 && view === "help") || (i === 1 && view === "docs")
                         ? "text-fg"
-                        : "text-[#475569]"
+                        : "text-[#475569] dark:text-[rgba(255,255,255,0.64)]"
                     }`}
                   >
                     <Icon d={i === 0 ? icons.help : icons.docs} className="h-4 w-4 shrink-0" />
@@ -2233,7 +2297,7 @@ useEffect(() => {
                     exitToGate();
                     setMobileDrawerOpen(false);
                   }}
-                  className="focus-ring flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg"
+                  className="focus-ring flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-[#475569] dark:text-[rgba(255,255,255,0.64)] transition-colors hover:bg-active/50 hover:text-fg"
                 >
                   <Icon d={icons.arrowLeft} className="h-4 w-4 shrink-0" />
                   Exit
@@ -2244,7 +2308,7 @@ useEffect(() => {
                 href="https://x.com/4thsonxbt"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="focus-ring mt-3 flex w-full items-center gap-2.5 rounded-lg border-t border-[#E5EAF2] py-1.5 pt-3 px-2.5 text-[13px] text-[#475569] transition-colors hover:bg-active/50 hover:text-fg"
+                className="focus-ring mt-3 flex w-full items-center gap-2.5 rounded-lg border-t border-[#E5EAF2] dark:border-[rgba(255,255,255,0.14)] py-1.5 pt-3 px-2.5 text-[13px] text-[#475569] dark:text-[rgba(255,255,255,0.64)] transition-colors hover:bg-active/50 hover:text-fg"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -2303,17 +2367,17 @@ useEffect(() => {
                 <div>
                   <div className="flex items-center gap-2">
   <Eyebrow>Salvus · Quantum Exposure</Eyebrow>
-  <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#64748B]">
+  <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#64748B] dark:text-[rgba(255,255,255,0.64)]">
     Vol. 01
   </span>
 </div>
-                  <h1 className="mt-2 text-[42px] leading-[1.05] tracking-[-0.05em] text-[#090E1A] sm:text-6xl lg:text-7xl xl:text-[96px]">
-  Know your <span className="text-[#2563EB]">quantum</span> exposure.
+                  <h1 className="mt-2 text-[42px] leading-[1.05] tracking-[-0.05em] text-[#090E1A] dark:text-white sm:text-6xl lg:text-7xl xl:text-[96px]">
+  Know your <span className="text-[#2563EB] dark:text-[#7CA1F3]">quantum</span> exposure.
 </h1>
                   <p className="mt-2 text-[15px] text-faint">
                     Quantum exposure overview
                   </p>
-              <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#64748B] md:hidden">
+              <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#64748B] dark:text-[rgba(255,255,255,0.64)] md:hidden">
                 BTC · ETH · L2s · SOL
               </p>
                 </div>
@@ -2385,8 +2449,8 @@ useEffect(() => {
         <span
           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] transition-colors duration-300 ${
             activeMetric === "risk" && !metricFading
-              ? "bg-white/20 text-white"
-              : "border border-edge bg-pill text-[#475569]"
+              ? "bg-white dark:bg-[#0B0B0B]/20 text-white"
+              : "border border-edge bg-pill text-[#475569] dark:text-[rgba(255,255,255,0.64)]"
           }`}
         >
           <span
@@ -2448,7 +2512,7 @@ useEffect(() => {
         <span
           aria-hidden="true"
           className={`absolute right-4 top-4 transition-colors ${
-            on ? "text-white" : "text-[#1D4ED8]"
+            on ? "text-white" : "text-[#1D4ED8] dark:text-[#7CA1F3]"
           }`}
           style={{
             transitionDuration: fadeDur,
@@ -2462,7 +2526,7 @@ useEffect(() => {
         <div className="relative">
           <p
             className={`pr-10 text-xs font-semibold uppercase tracking-[0.05em] transition-colors ${
-              on ? "text-white" : "text-[#1E40AF]"
+              on ? "text-white" : "text-[#1E40AF] dark:text-[#7CA1F3]"
             }`}
             style={{ transitionDuration: fadeDur }}
           >
@@ -2524,7 +2588,7 @@ useEffect(() => {
                           <span
                             className={`shrink-0 text-[10px] uppercase tracking-wide ${
                               s.verdict === "exposed"
-                                ? "text-[#DC2626]"
+                                ? "text-[#DC2626] dark:text-[#EF4444]"
                                 : s.verdict === "safe_for_now"
                                   ? "text-safe"
                                   : "text-faint"
@@ -2564,7 +2628,7 @@ useEffect(() => {
                       <p className="font-bold text-[34px] leading-none tracking-tight tabular-nums">
                         {refNums ? refNums.net : "27.1%"}
                       </p>
-                      <p className="mt-1.5 text-xs text-[#475569]">
+                      <p className="mt-1.5 text-xs text-[#475569] dark:text-[rgba(255,255,255,0.64)]">
                         Global Bitcoin Public-Key Exposure (Reference)
                       </p>
                       <a
@@ -2572,17 +2636,17 @@ useEffect(() => {
                         target="_blank"
                         rel="noopener noreferrer"
                         title="Reference: Bitcoin Optech — Quantum resistance"
-                        className="mt-1 inline-block text-[11px] font-medium text-[#2563EB] underline decoration-[#2563EB]/40 underline-offset-2 hover:decoration-[#2563EB]"
+                        className="mt-1 inline-block text-[11px] font-medium text-[#2563EB] dark:text-[#7CA1F3] underline decoration-[#2563EB]/40 underline-offset-2 hover:decoration-[#2563EB]"
                       >
                         Source ↗
                       </a>
                     </div>
-                    <span className="text-[11px] text-[#475569]">
+                    <span className="text-[11px] text-[#475569] dark:text-[rgba(255,255,255,0.64)]">
                 Illustrative projection
               </span>
                   </div>
                   <TrendChart theme="light" />
-              <p className="mt-2 text-xs text-[#64748B]">
+              <p className="mt-2 text-xs text-[#64748B] dark:text-[rgba(255,255,255,0.64)]">
                 Illustrative projection toward the 2027 migration window. The
                 27.1% is a reference figure, not a point on this line.
               </p>
@@ -2639,7 +2703,7 @@ useEffect(() => {
                             <CoinMark chain={row.label} size={14} />
                             {row.label}
                           </span>
-                          <span className="font-semibold tabular-nums text-[#090E1A]">{row.pct}%</span>
+                          <span className="font-semibold tabular-nums text-[#090E1A] dark:text-white">{row.pct}%</span>
                         </div>
                         <div className="h-2 rounded-full bg-pill">
                           <div
@@ -2698,7 +2762,7 @@ useEffect(() => {
                           </span>
                         ) : (
                           <span
-                            className={`truncate text-right ${row.mono ? "font-mono-app text-[14px] text-[#090E1A]" : ""}`}
+                            className={`truncate text-right ${row.mono ? "font-mono-app text-[14px] text-[#090E1A] dark:text-white" : ""}`}
                             title={row.v}
                           >
                             {row.v}
@@ -2723,7 +2787,7 @@ useEffect(() => {
                     type="button"
                     onClick={result ? () => setDetailsOpen(true) : undefined}
                     disabled={!result}
-                    className="focus-ring mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border-[#E2E8F0] bg-white px-3 py-2 text-xs text-fg transition hover:border-royal hover:text-royal disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#E2E8F0] disabled:hover:text-fg"
+                    className="focus-ring mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border-[#E2E8F0] dark:border-[rgba(255,255,255,0.10)] bg-white dark:bg-[#0B0B0B] px-3 py-2 text-xs text-fg transition hover:border-royal hover:text-royal disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#E2E8F0] dark:border-[rgba(255,255,255,0.10)] disabled:hover:text-fg"
                   >
                     {result ? (
                       <>
@@ -2765,7 +2829,7 @@ useEffect(() => {
                           href={m.source}
                           target="_blank"
                           rel="noreferrer"
-                          className="focus-ring mt-1.5 inline-block text-[11px] text-royal hover:text-[#1E40AF]"
+                          className="focus-ring mt-1.5 inline-block text-[11px] text-royal hover:text-[#1E40AF] dark:text-[#7CA1F3]"
                         >
                           Official source ↗
                         </a>
@@ -3076,7 +3140,7 @@ useEffect(() => {
                     <div className="flex items-center gap-2">
                       <span
                         className={
-                          "flex h-8 w-8 shrink-0 items-center justify-center border border-edge bg-white" +
+                          "flex h-8 w-8 shrink-0 items-center justify-center border border-edge bg-white dark:bg-[#0B0B0B]" +
                           // SVG logos carry their own exact brand corners —
                           // never clip them with CSS radius.
                           (c.logo.endsWith(".svg")
@@ -3143,7 +3207,7 @@ useEffect(() => {
                         href={s.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="focus-ring text-[11px] text-royal hover:text-[#1E40AF]"
+                        className="focus-ring text-[11px] text-royal hover:text-[#1E40AF] dark:text-[#7CA1F3]"
                       >
                         {s.label} ↗
                       </a>
@@ -3235,7 +3299,7 @@ useEffect(() => {
                       href="https://bitcoinops.org/en/topics/quantum-resistance/"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#2563EB] underline decoration-[#2563EB]/40 underline-offset-2"
+                      className="text-[#2563EB] dark:text-[#7CA1F3] underline decoration-[#2563EB]/40 underline-offset-2"
                     >
                       Bitcoin Optech — Quantum resistance ↗
                     </a>
@@ -3273,7 +3337,7 @@ creation, and every Solana address is a public key by design.
                       height="44"
                       rx="10"
                       fill="rgb(var(--pill))"
-                      stroke="rgb(var(--edge))"
+                      stroke="var(--svg-border)"
                     />
                     <text
                       x="85"
@@ -3286,7 +3350,7 @@ creation, and every Solana address is a public key by design.
                     </text>
                     <path
                       d="M178 36h44m-8-6l8 6-8 6"
-                      stroke="rgb(var(--muted))"
+                      stroke="var(--svg-muted)"
                       strokeWidth="2"
                       fill="none"
                       strokeLinecap="round"
@@ -3298,7 +3362,7 @@ creation, and every Solana address is a public key by design.
                       height="44"
                       rx="10"
                       fill="rgb(var(--pill))"
-                      stroke="rgb(var(--edge))"
+                      stroke="var(--svg-border)"
                     />
                     <text
                 x="345"
@@ -3320,7 +3384,7 @@ creation, and every Solana address is a public key by design.
               </text>
                     <path
                       d="M468 36h44m-8-6l8 6-8 6"
-                      stroke="rgb(var(--muted))"
+                      stroke="var(--svg-muted)"
                       strokeWidth="2"
                       fill="none"
                       strokeLinecap="round"
@@ -3536,7 +3600,7 @@ creation, and every Solana address is a public key by design.
               disabled={loading}
               className="focus-ring font-mono-app h-11 w-full rounded-xl border border-edge bg-pill px-3.5 text-sm placeholder:text-faint disabled:opacity-60"
             />
-            <p className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-[#B45309]">
+            <p className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-[#B45309] dark:text-[#F59E0B]">
               <svg
                 viewBox="0 0 24 24"
                 className="mt-px h-3.5 w-3.5 shrink-0"
@@ -3627,7 +3691,7 @@ creation, and every Solana address is a public key by design.
                 aria-modal="true"
                 aria-label="Check result"
                 onClick={(e) => e.stopPropagation()}
-                className="modal-in max-h-[85vh] w-full max-w-[480px] overflow-y-auto rounded-2xl border border-edge bg-white p-5 shadow-[0_24px_64px_rgba(0,0,0,0.35)] backdrop-blur-xl"
+                className="modal-in max-h-[85vh] w-full max-w-[480px] overflow-y-auto rounded-2xl border border-edge bg-white dark:bg-[#0B0B0B] p-5 shadow-[0_24px_64px_rgba(0,0,0,0.35)] backdrop-blur-xl"
               >
                 <div
                   className="flex items-center justify-between rounded-xl px-4 py-3 text-white"
