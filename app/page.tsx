@@ -137,8 +137,11 @@ const icons = {
   chevron: <path d="M8 9l4 4 4-4" />,
   help: (
     <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M9.5 9a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.5h.01" />
+      <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+      <rect x="3" y="14" width="4" height="6" rx="2" />
+      <rect x="17" y="14" width="4" height="6" rx="2" />
+      <path d="M19 20v1a2 2 0 0 1-2 2h-3" />
+      <circle cx="12.5" cy="22.5" r="1.5" />
     </>
   ),
   docs: (
