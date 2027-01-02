@@ -99,23 +99,14 @@ const icons = {
   ),
   chat: (
   <>
-    {/* Scaled to match the optical size of the other nav icons. */}
-    <g transform="translate(12 12) scale(0.78) translate(-12 -12)">
-      {/* Back bubble: L-shaped band peeking above and right of the front one. */}
-      <path
-        d="M5.8 0.5h14.6a3.1 3.1 0 0 1 3.1 3.1v12.8h-2.9V4.3a1.4 1.4 0 0 0-1.4-1.4H5.8a1.2 1.2 0 0 0 0-2.4z"
-        fill="currentColor"
-        stroke="none"
-      />
-      {/* Front bubble with bottom-left tail; the 3 dots are evenodd holes. */}
-      <path
-        fill="currentColor"
-        stroke="none"
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M3 3.2h14.8a2.2 2.2 0 0 1 2.2 2.2v14.2a2.2 2.2 0 0 1-2.2 2.2H3a2.2 2.2 0 0 1-2.2-2.2V5.4A2.2 2.2 0 0 1 3 3.2z M7.4 11.4a2 2 0 1 1-4 0 2 2 0 1 1 4 0z M12.4 11.4a2 2 0 1 1-4 0 2 2 0 1 1 4 0z M17.4 11.4a2 2 0 1 1-4 0 2 2 0 1 1 4 0z M3 19.4h6.4L3.2 23.4z"
-      />
-    </g>
+    {/* Single outlined bubble with bottom-left tail; dots are solid fills. */}
+    <path
+      d="M6 4h11.5a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-7.1l-3.7 3.4-0.6-3.4H6a2.5 2.5 0 0 1-2.5-2.5v-7A2.5 2.5 0 0 1 6 4z"
+      strokeWidth="1.9"
+    />
+    <circle cx="8" cy="10.5" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="11.75" cy="10.5" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="15.5" cy="10.5" r="1.3" fill="currentColor" stroke="none" />
   </>
 ),
   chevronsLeft: (
