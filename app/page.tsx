@@ -70,15 +70,15 @@ const icons = {
   ),
   refresh: (
     <>
-      <path d="M19.9 10.6A8 8 0 0 0 4.1 10.6" strokeWidth="2.6" />
-      <path d="M4.1 13.4A8 8 0 0 0 19.9 13.4" strokeWidth="2.6" />
+      <path d="M6 13.5V10a2.5 2.5 0 0 1 2.5-2.5H15" strokeWidth="2.4" />
+      <path d="M18 10.5V14a2.5 2.5 0 0 1-2.5 2.5H9" strokeWidth="2.4" />
       <polygon
-        points="2,9.4 6.2,9.4 4.1,13.2"
+        points="14.6,4.7 20.2,7.5 14.6,10.3"
         fill="currentColor"
         stroke="none"
       />
       <polygon
-        points="17.8,14.6 22,14.6 19.9,10.8"
+        points="9.4,13.7 3.8,16.5 9.4,19.3"
         fill="currentColor"
         stroke="none"
       />
