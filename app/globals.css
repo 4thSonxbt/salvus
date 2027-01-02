@@ -469,3 +469,11 @@ body {
   background-color: rgb(37 99 235 / 0.16);
   color: #7CA1F3;
 }
+
+/* Dark mode: sheet hairline instead of the light border's bright line. */
+@media (min-width: 1024px) {
+  [data-theme="dark"] .sheet-curve {
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  }
+}

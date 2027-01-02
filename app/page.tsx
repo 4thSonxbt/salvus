@@ -3330,6 +3330,8 @@ useEffect(() => {
                       <span
                         className={
                           "flex h-8 w-8 shrink-0 items-center justify-center border border-edge bg-white dark:bg-[#0B0B0B]" +
+ // Fhenix's mark is near-black; keep a white tile behind it in dark mode.
+ (c.id === "fhenix" ? " dark:bg-white" : "") +
                           // SVG logos carry their own exact brand corners —
                           // never clip them with CSS radius.
                           (c.logo.endsWith(".svg")
