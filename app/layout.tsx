@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/opengraph-image.png",
+        url: "/og-salvus.png",
         width: 1200,
         height: 630,
         alt: "Salvus — Know your quantum exposure.",
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
       "Check whether your BTC, ETH, L2s, and SOL wallet is exposed to quantum attacks.",
     images: [
       {
-        url: "/opengraph-image.png",
+        url: "/og-salvus.png",
         width: 1200,
         height: 630,
         alt: "Salvus — Know your quantum exposure.",
