@@ -98,14 +98,12 @@ const icons = {
     </>
   ),
   chat: (
-    <>
-      {/* Back bubble: offset up-right, gap-separated from the front one. */}
-      <rect
-        x="10.5"
-        y="2.5"
-        width="11"
-        height="8"
-        rx="2.5"
+  <>
+    {/* Scaled to match the optical size of the other nav icons. */}
+    <g transform="translate(12 12) scale(0.78) translate(-12 -12)">
+      {/* Back bubble: L-shaped band peeking above and right of the front one. */}
+      <path
+        d="M5.8 0.5h14.6a3.1 3.1 0 0 1 3.1 3.1v12.8h-2.9V4.3a1.4 1.4 0 0 0-1.4-1.4H5.8a1.2 1.2 0 0 0 0-2.4z"
         fill="currentColor"
         stroke="none"
       />
@@ -115,10 +113,11 @@ const icons = {
         stroke="none"
         fillRule="evenodd"
         clipRule="evenodd"
-        d="M5 12.5h8.5a2.5 2.5 0 0 1 2.5 2.5v3a2.5 2.5 0 0 1-2.5 2.5H8.2L5 23.6v-3.1a2.5 2.5 0 0 1-2.5-2.5v-3a2.5 2.5 0 0 1 2.5-2.5z M6 15.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4z M8.75 15.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4z M11.5 15.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4z"
+        d="M3 3.2h14.8a2.2 2.2 0 0 1 2.2 2.2v14.2a2.2 2.2 0 0 1-2.2 2.2H3a2.2 2.2 0 0 1-2.2-2.2V5.4A2.2 2.2 0 0 1 3 3.2z M7.4 11.4a2 2 0 1 1-4 0 2 2 0 1 1 4 0z M12.4 11.4a2 2 0 1 1-4 0 2 2 0 1 1 4 0z M17.4 11.4a2 2 0 1 1-4 0 2 2 0 1 1 4 0z M3 19.4h6.4L3.2 23.4z"
       />
-    </>
-  ),
+    </g>
+  </>
+),
   chevronsLeft: (
     <>
       <path d="M11 17l-5-5 5-5" />
@@ -2386,7 +2385,7 @@ useEffect(() => {
                     : "text-[#475569] dark:text-[rgba(255,255,255,0.64)]"
                 } ${collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"}`}
               >
-                <Icon d={i === 0 ? icons.help : icons.docs} className="h-4 w-4 shrink-0" />
+                <Icon d={i === 0 ? icons.help : icons.docs} className="h-[18px] w-[18px] shrink-0" />
                 <SideLabel collapsed={collapsed}>{label}</SideLabel>
               </button>
             ))}
@@ -2400,7 +2399,7 @@ useEffect(() => {
                 collapsed ? "justify-center px-0" : "gap-2.5 px-2.5"
               }`}
             >
-              <Icon d={icons.arrowLeft} className="h-4 w-4 shrink-0" />
+              <Icon d={icons.arrowLeft} className="h-[18px] w-[18px] shrink-0" />
               <SideLabel collapsed={collapsed}>Exit</SideLabel>
             </button>
           </div>
@@ -2510,7 +2509,7 @@ useEffect(() => {
                         : "text-[#475569] dark:text-[rgba(255,255,255,0.64)]"
                     }`}
                   >
-                    <Icon d={i === 0 ? icons.help : icons.docs} className="h-4 w-4 shrink-0" />
+                    <Icon d={i === 0 ? icons.help : icons.docs} className="h-[18px] w-[18px] shrink-0" />
                     {label}
                   </button>
                 ))}
@@ -2523,7 +2522,7 @@ useEffect(() => {
                   }}
                   className="focus-ring flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-[#475569] dark:text-[rgba(255,255,255,0.64)] transition-colors hover:bg-active/50 hover:text-fg"
                 >
-                  <Icon d={icons.arrowLeft} className="h-4 w-4 shrink-0" />
+                  <Icon d={icons.arrowLeft} className="h-[18px] w-[18px] shrink-0" />
                   Exit
                 </button>
               </div>
