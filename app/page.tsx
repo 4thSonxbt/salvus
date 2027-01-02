@@ -177,10 +177,9 @@ const icons = {
         strokeWidth="2.2"
       />
       <path d="M13.5 3v4.5a1.5 1.5 0 0 0 1.5 1.5h4.5" strokeWidth="2.2" />
-      <path d="M8.5 11.5h7" strokeWidth="2.2" />
-      <path d="M8.5 14h7" strokeWidth="2.2" />
-      <path d="M8.5 16.5h7" strokeWidth="2.2" />
-      <path d="M8.5 19h4" strokeWidth="2.2" />
+      <path d="M8.5 12.5h7" strokeWidth="2.2" />
+      <path d="M8.5 15h7" strokeWidth="2.2" />
+      <path d="M8.5 17.5h7" strokeWidth="2.2" />
     </>
   ),
   calendarSm: (
