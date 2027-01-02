@@ -1327,6 +1327,8 @@ export default function Home() {
   const [spinning, setSpinning] = useState(false);
   // Landing gate: null = undetermined (first paint), false = show gate.
   const [gatePassed, setGatePassed] = useState<boolean | null>(null);
+  // Landing-only sub-views (Docs/Help) that never pass the gate.
+  const [landingSubView, setLandingSubView] = useState<"docs" | "help" | null>(null);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [newsUpdatedAt, setNewsUpdatedAt] = useState<string | null>(null);
   const [newsBusy, setNewsBusy] = useState(false);
@@ -1762,7 +1764,8 @@ useEffect(() => {
   // switch view, smooth-scroll (instant under reduced motion) and tint
   // the section card for 5 seconds before fading it back.
   function openDocsAt(anchor: string) {
-  setView("docs");
+    if (gatePassed) setView("docs");
+    else setLandingSubView("docs");
     if (docHighlightTimer.current) clearTimeout(docHighlightTimer.current);
     setDocHighlight(anchor);
     docHighlightTimer.current = setTimeout(() => {
@@ -1902,6 +1905,7 @@ useEffect(() => {
     window.sessionStorage.removeItem("salvus-gate-passed");
     resetSalvus();
     setGatePassed(false);
+    setLandingSubView(null);
   }
 
   function resetSalvus() {
@@ -2018,8 +2022,370 @@ useEffect(() => {
             ? { label: "No private key", cls: "bg-pill text-faint" }
             : null;
 
+  const helpPane = (
+            <div className="mx-auto max-w-2xl">
+              <Eyebrow>Support</Eyebrow>
+              <h2 className="mt-2 text-xl tracking-tight">
+                Contact Salvus Founder
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-faint">
+                Salvus is built and maintained independently. If you need help,
+                found a bug, or want to report a false verdict, reach out
+                directly on X.
+              </p>
+              <a
+                href="https://x.com/4thsonxbt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="focus-ring mt-5 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm text-white shadow-sm transition hover:bg-royal"
+              >
+                Message on X →
+              </a>
+              <p className="mt-4 text-xs leading-relaxed text-faint">
+                For security issues or false verdict reports, include the wallet
+                address and chain in your DM.
+              </p>
+              <div className="mt-8">
+                <p className="text-[11px] uppercase tracking-[0.14em] text-faint">
+                  Common questions
+                </p>
+                <div className="mt-3 space-y-2">
+                  {HELP_QA.map((q) => (
+                    <button
+                      key={q.anchor}
+                      type="button"
+                      onClick={() => openDocsAt(q.anchor)}
+                      className="focus-ring flex w-full items-center justify-between gap-3 rounded-xl border border-edge bg-card px-3 py-2.5 text-left transition hover:bg-pill"
+                    >
+                      <span className="text-xs text-fg">{q.q}</span>
+                      <span className="shrink-0 text-[11px] text-royal">
+                        Open in Docs →
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+  );
+  const docsPane = (
+            <div className="mx-auto max-w-[760px]">
+              <Eyebrow>Documentation</Eyebrow>
+              <h2 className="mt-2 text-xl tracking-tight">
+                How Salvus works
+              </h2>
+              <p className="mt-1 text-sm text-faint">
+                A guide to quantum exposure, public keys, and how to read your
+                verdict.
+              </p>
+
+              <div className="mt-6 space-y-4">
+                {/* Network Reference sources */}
+                <Card className="reveal p-5">
+                  <p className="text-sm text-fg">Network Reference sources</p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    The 27.1% headline on the Network Reference card is a
+                    reference figure for global Bitcoin public-key exposure,
+                    not a live metric. Reference source:{" "}
+                    <a
+                      href="https://bitcoinops.org/en/topics/quantum-resistance/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#2563EB] dark:text-[#7CA1F3] underline decoration-[#2563EB]/40 underline-offset-2"
+                    >
+                      Bitcoin Optech — Quantum resistance ↗
+                    </a>
+                    .
+                  </p>
+                </Card>
+
+                {/* 1 — Why public key exposure matters */}
+                <Card
+                  id="doc-exposure"
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-exposure" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">
+                    1 · Why public key exposure matters
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    Bitcoin and Ethereum sign with elliptic-curve signatures
+                    (secp256k1) and Solana uses Ed25519. A sufficiently powerful
+                    quantum computer running Shor&apos;s algorithm could derive a
+                    private key from a public key. Before that key is ever
+                    revealed on-chain, only its hash is visible, so a quantum
+                    attacker has nothing to target. Once the public key appears
+                    on-chain, the address is permanently exposed to future
+                    quantum key recovery. Taproot (bc1p…) public keys are visible from
+creation, and every Solana address is a public key by design.
+</p>
+                  <svg
+                    viewBox="0 0 640 72"
+                    className="mt-4 w-full"
+                    aria-hidden="true"
+                  >
+                    <rect
+                      x="0"
+                      y="14"
+                      width="170"
+                      height="44"
+                      rx="10"
+                      fill="rgb(var(--pill))"
+                      stroke="var(--svg-border)"
+                    />
+                    <text
+                      x="85"
+                      y="41"
+                      textAnchor="middle"
+                      fontSize="12"
+                      fill="rgb(var(--fg))"
+                    >
+                      Address (hashed)
+                    </text>
+                    <path
+                      d="M178 36h44m-8-6l8 6-8 6"
+                      stroke="var(--svg-muted)"
+                      strokeWidth="2"
+                      fill="none"
+                      strokeLinecap="round"
+                    />
+                    <rect
+                      x="230"
+                      y="14"
+                      width="230"
+                      height="44"
+                      rx="10"
+                      fill="rgb(var(--pill))"
+                      stroke="var(--svg-border)"
+                    />
+                    <text
+                x="345"
+                y="31"
+                textAnchor="middle"
+                fontSize="11"
+                fill="rgb(var(--fg))"
+              >
+                Public key (revealed when spent,
+              </text>
+              <text
+                x="345"
+                y="46"
+                textAnchor="middle"
+                fontSize="11"
+                fill="rgb(var(--fg))"
+              >
+                or at creation for Taproot)
+              </text>
+                    <path
+                      d="M468 36h44m-8-6l8 6-8 6"
+                      stroke="var(--svg-muted)"
+                      strokeWidth="2"
+                      fill="none"
+                      strokeLinecap="round"
+                    />
+                    <rect
+                      x="520"
+                      y="14"
+                      width="120"
+                      height="44"
+                      rx="10"
+                      fill="#DC26261a"
+                      stroke="#DC2626"
+                      strokeOpacity="0.4"
+                    />
+                    <text
+                      x="580"
+                      y="41"
+                      textAnchor="middle"
+                      fontSize="12"
+                      fill="#DC2626"
+                    >
+                      Quantum risk
+                    </text>
+                  </svg>
+                </Card>
+
+                {/* 2 — How Salvus checks an address */}
+                <Card
+                  id="doc-how-it-checks"
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-how-it-checks" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">
+                    2 · How Salvus checks an address
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    Salvus never asks for a wallet connection or a private key.
+              It detects the chain from the address format, queries
+              public chain APIs for Bitcoin (Blockstream), and for
+              Ethereum, Base, Arbitrum, Optimism, and Polygon (public
+              EVM RPCs, with backup endpoints), then uses format
+              validation for Solana, and applies a deterministic
+              exposure model.
+                  </p>
+                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                    {["Detect chain", "Check on-chain exposure", "Return verdict"].map(
+                      (step, i) => (
+                        <span key={step} className="flex items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-pill px-3 py-1.5">
+                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-royal text-[10px] text-white">
+                              {i + 1}
+                            </span>
+                            {step}
+                          </span>
+                          {i < 2 && (
+                            <span className="text-faint" aria-hidden="true">
+                              →
+                            </span>
+                          )}
+                        </span>
+                      ),
+                    )}
+                  </div>
+                </Card>
+
+                {/* 3 — Verdict meanings */}
+                <Card
+                  id="doc-verdicts"
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-verdicts" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">
+                    3 · Verdict meanings
+                  </p>
+                  <div className="mt-3 divide-y divide-edge">
+                    {VERDICT_DOCS.map((v) => (
+                      <div key={v.name} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                        <span
+                          className="mt-1 h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: v.dot }}
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <p className="text-xs text-fg">{v.name}</p>
+                          <p className="mt-0.5 text-xs leading-relaxed text-faint">
+                            {v.body}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+
+                {/* 4 — Supported chains */}
+                <Card
+                  id="doc-chains"
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-chains" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">
+                    4 · Supported chains
+                  </p>
+                  <div className="mt-3 divide-y divide-edge">
+                    {CHAIN_DOCS.map((c) => (
+                      <div key={c.chain} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                        <span className="mt-0.5 shrink-0">
+                          <CoinMark chain={c.chain} size={16} />
+                        </span>
+                        <div>
+                          <p className="text-xs text-fg">{c.name}</p>
+                          <p className="mt-0.5 text-xs leading-relaxed text-faint">
+                            {c.note}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+
+                {/* 5 — Limitations & disclaimer */}
+                <Card
+                  id="doc-limitations"
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-limitations" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">
+                    5 · Limitations &amp; disclaimer
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    No cryptographically relevant quantum computer (CRQC) exists
+                    today. Salvus measures forward-looking public-key exposure,
+                    not immediate theft risk. It is an educational security tool
+                    and not financial or security advice.
+                  </p>
+                </Card>
+
+                {/* 6 — Data & privacy */}
+                <Card
+                  id="doc-privacy"
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-privacy" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">
+                    6 · Data &amp; privacy
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    No wallet connection. No private keys. No personal data
+                    stored. Chain lookups query public chain APIs directly, and
+                    Salvus&apos;s own API routes (news, Ask Salvus) are stateless and
+                    keep nothing about your address. The browser only stores
+                    lightweight UI preferences (theme, local counter) in
+                    localStorage. Salvus only ever needs a public wallet address. Never enter a seed phrase or private key anywhere on this site.
+</p>
+                </Card>
+
+                {/* 7 — Readiness Index */}
+      <Card className="reveal p-5">
+        <p className="text-sm text-fg">7 · Readiness Index</p>
+        <p className="mt-2 text-xs leading-relaxed text-faint">
+          The Readiness Index in the sidebar is a curated scoreboard of public
+          post-quantum migration status across major chains, with per-chain
+          scheme, exposure notes, timelines, and source links. Scores are
+          reference values compiled from public announcements — not live chain
+          data, not project endorsements, and not financial advice.
+        </p>
+      </Card>
+
+      {/* 8 — About Salvus */}
+                <Card
+                  id="doc-about"
+                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-about" ? "doc-highlight" : ""}`}
+>                  <p className="text-sm text-fg">8 · About Salvus</p>
+                  <p className="mt-2 text-xs leading-relaxed text-faint">
+                    Salvus (Latin for safe) was built to make quantum exposure
+                    understandable for every wallet holder before the
+                    post-quantum migration window arrives.
+                  </p>
+                  <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-edge pt-4">
+                    <a
+                      href="https://x.com/4thsonxbt"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="focus-ring inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-xs text-white transition hover:bg-royal"
+                    >
+                      Follow on X →
+                    </a>
+                  </div>
+                </Card>
+              </div>
+            </div>
+  );
+
   // First paint: render nothing to avoid a gate/dashboard flash.
   if (gatePassed === null) return null;
+
+  if (!gatePassed && landingSubView) {
+    return (
+      <div className="min-h-screen bg-white dark:bg-black text-[#0F172A] dark:text-white">
+        <div className="mx-auto w-full max-w-[1080px] px-4 py-6 sm:px-6 sm:py-8">
+          <header className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setLandingSubView(null);
+                window.scrollTo({ top: 0 });
+              }}
+              className="focus-ring inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-[#334155] dark:text-[rgba(255,255,255,0.86)] transition-colors hover:bg-[#F1F5F9] dark:hover:bg-[rgba(255,255,255,0.08)]"
+            >
+              <Icon d={icons.arrowLeft} className="h-4 w-4 shrink-0" />
+              Back
+            </button>
+            <ThemeToggle />
+          </header>
+          <main className="mt-6 pb-10">
+            {landingSubView === "help" ? helpPane : docsPane}
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   if (!gatePassed) {
     return (
@@ -2211,7 +2577,10 @@ useEffect(() => {
             <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#64748B] dark:text-[rgba(255,255,255,0.64)]">
               <button
                 type="button"
-                onClick={() => passGate("docs")}
+                onClick={() => {
+                setLandingSubView("docs");
+                window.scrollTo({ top: 0 });
+              }}
                 className="focus-ring hover:text-[#334155] dark:text-[rgba(255,255,255,0.86)]"
               >
                 Docs
@@ -2219,7 +2588,10 @@ useEffect(() => {
               <span aria-hidden="true">·</span>
               <button
                 type="button"
-                onClick={() => passGate("help")}
+                onClick={() => {
+                setLandingSubView("help");
+                window.scrollTo({ top: 0 });
+              }}
                 className="focus-ring hover:text-[#334155] dark:text-[rgba(255,255,255,0.86)]"
               >
                 Help
@@ -3446,343 +3818,9 @@ useEffect(() => {
         </div>
       )}
 
-{view === "help" && (
-            <div className="mx-auto max-w-2xl">
-              <Eyebrow>Support</Eyebrow>
-              <h2 className="mt-2 text-xl tracking-tight">
-                Contact Salvus Founder
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-faint">
-                Salvus is built and maintained independently. If you need help,
-                found a bug, or want to report a false verdict, reach out
-                directly on X.
-              </p>
-              <a
-                href="https://x.com/4thsonxbt"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="focus-ring mt-5 inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm text-white shadow-sm transition hover:bg-royal"
-              >
-                Message on X →
-              </a>
-              <p className="mt-4 text-xs leading-relaxed text-faint">
-                For security issues or false verdict reports, include the wallet
-                address and chain in your DM.
-              </p>
-              <div className="mt-8">
-                <p className="text-[11px] uppercase tracking-[0.14em] text-faint">
-                  Common questions
-                </p>
-                <div className="mt-3 space-y-2">
-                  {HELP_QA.map((q) => (
-                    <button
-                      key={q.anchor}
-                      type="button"
-                      onClick={() => openDocsAt(q.anchor)}
-                      className="focus-ring flex w-full items-center justify-between gap-3 rounded-xl border border-edge bg-card px-3 py-2.5 text-left transition hover:bg-pill"
-                    >
-                      <span className="text-xs text-fg">{q.q}</span>
-                      <span className="shrink-0 text-[11px] text-royal">
-                        Open in Docs →
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {view === "docs" && (
-            <div className="mx-auto max-w-[760px]">
-              <Eyebrow>Documentation</Eyebrow>
-              <h2 className="mt-2 text-xl tracking-tight">
-                How Salvus works
-              </h2>
-              <p className="mt-1 text-sm text-faint">
-                A guide to quantum exposure, public keys, and how to read your
-                verdict.
-              </p>
-
-              <div className="mt-6 space-y-4">
-                {/* Network Reference sources */}
-                <Card className="reveal p-5">
-                  <p className="text-sm text-fg">Network Reference sources</p>
-                  <p className="mt-2 text-xs leading-relaxed text-faint">
-                    The 27.1% headline on the Network Reference card is a
-                    reference figure for global Bitcoin public-key exposure,
-                    not a live metric. Reference source:{" "}
-                    <a
-                      href="https://bitcoinops.org/en/topics/quantum-resistance/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#2563EB] dark:text-[#7CA1F3] underline decoration-[#2563EB]/40 underline-offset-2"
-                    >
-                      Bitcoin Optech — Quantum resistance ↗
-                    </a>
-                    .
-                  </p>
-                </Card>
-
-                {/* 1 — Why public key exposure matters */}
-                <Card
-                  id="doc-exposure"
-                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-exposure" ? "doc-highlight" : ""}`}
->                  <p className="text-sm text-fg">
-                    1 · Why public key exposure matters
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed text-faint">
-                    Bitcoin and Ethereum sign with elliptic-curve signatures
-                    (secp256k1) and Solana uses Ed25519. A sufficiently powerful
-                    quantum computer running Shor&apos;s algorithm could derive a
-                    private key from a public key. Before that key is ever
-                    revealed on-chain, only its hash is visible, so a quantum
-                    attacker has nothing to target. Once the public key appears
-                    on-chain, the address is permanently exposed to future
-                    quantum key recovery. Taproot (bc1p…) public keys are visible from
-creation, and every Solana address is a public key by design.
-</p>
-                  <svg
-                    viewBox="0 0 640 72"
-                    className="mt-4 w-full"
-                    aria-hidden="true"
-                  >
-                    <rect
-                      x="0"
-                      y="14"
-                      width="170"
-                      height="44"
-                      rx="10"
-                      fill="rgb(var(--pill))"
-                      stroke="var(--svg-border)"
-                    />
-                    <text
-                      x="85"
-                      y="41"
-                      textAnchor="middle"
-                      fontSize="12"
-                      fill="rgb(var(--fg))"
-                    >
-                      Address (hashed)
-                    </text>
-                    <path
-                      d="M178 36h44m-8-6l8 6-8 6"
-                      stroke="var(--svg-muted)"
-                      strokeWidth="2"
-                      fill="none"
-                      strokeLinecap="round"
-                    />
-                    <rect
-                      x="230"
-                      y="14"
-                      width="230"
-                      height="44"
-                      rx="10"
-                      fill="rgb(var(--pill))"
-                      stroke="var(--svg-border)"
-                    />
-                    <text
-                x="345"
-                y="31"
-                textAnchor="middle"
-                fontSize="11"
-                fill="rgb(var(--fg))"
-              >
-                Public key (revealed when spent,
-              </text>
-              <text
-                x="345"
-                y="46"
-                textAnchor="middle"
-                fontSize="11"
-                fill="rgb(var(--fg))"
-              >
-                or at creation for Taproot)
-              </text>
-                    <path
-                      d="M468 36h44m-8-6l8 6-8 6"
-                      stroke="var(--svg-muted)"
-                      strokeWidth="2"
-                      fill="none"
-                      strokeLinecap="round"
-                    />
-                    <rect
-                      x="520"
-                      y="14"
-                      width="120"
-                      height="44"
-                      rx="10"
-                      fill="#DC26261a"
-                      stroke="#DC2626"
-                      strokeOpacity="0.4"
-                    />
-                    <text
-                      x="580"
-                      y="41"
-                      textAnchor="middle"
-                      fontSize="12"
-                      fill="#DC2626"
-                    >
-                      Quantum risk
-                    </text>
-                  </svg>
-                </Card>
-
-                {/* 2 — How Salvus checks an address */}
-                <Card
-                  id="doc-how-it-checks"
-                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-how-it-checks" ? "doc-highlight" : ""}`}
->                  <p className="text-sm text-fg">
-                    2 · How Salvus checks an address
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed text-faint">
-                    Salvus never asks for a wallet connection or a private key.
-              It detects the chain from the address format, queries
-              public chain APIs for Bitcoin (Blockstream), and for
-              Ethereum, Base, Arbitrum, Optimism, and Polygon (public
-              EVM RPCs, with backup endpoints), then uses format
-              validation for Solana, and applies a deterministic
-              exposure model.
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-                    {["Detect chain", "Check on-chain exposure", "Return verdict"].map(
-                      (step, i) => (
-                        <span key={step} className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-pill px-3 py-1.5">
-                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-royal text-[10px] text-white">
-                              {i + 1}
-                            </span>
-                            {step}
-                          </span>
-                          {i < 2 && (
-                            <span className="text-faint" aria-hidden="true">
-                              →
-                            </span>
-                          )}
-                        </span>
-                      ),
-                    )}
-                  </div>
-                </Card>
-
-                {/* 3 — Verdict meanings */}
-                <Card
-                  id="doc-verdicts"
-                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-verdicts" ? "doc-highlight" : ""}`}
->                  <p className="text-sm text-fg">
-                    3 · Verdict meanings
-                  </p>
-                  <div className="mt-3 divide-y divide-edge">
-                    {VERDICT_DOCS.map((v) => (
-                      <div key={v.name} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-                        <span
-                          className="mt-1 h-2 w-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: v.dot }}
-                          aria-hidden="true"
-                        />
-                        <div>
-                          <p className="text-xs text-fg">{v.name}</p>
-                          <p className="mt-0.5 text-xs leading-relaxed text-faint">
-                            {v.body}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-
-                {/* 4 — Supported chains */}
-                <Card
-                  id="doc-chains"
-                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-chains" ? "doc-highlight" : ""}`}
->                  <p className="text-sm text-fg">
-                    4 · Supported chains
-                  </p>
-                  <div className="mt-3 divide-y divide-edge">
-                    {CHAIN_DOCS.map((c) => (
-                      <div key={c.chain} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-                        <span className="mt-0.5 shrink-0">
-                          <CoinMark chain={c.chain} size={16} />
-                        </span>
-                        <div>
-                          <p className="text-xs text-fg">{c.name}</p>
-                          <p className="mt-0.5 text-xs leading-relaxed text-faint">
-                            {c.note}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-
-                {/* 5 — Limitations & disclaimer */}
-                <Card
-                  id="doc-limitations"
-                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-limitations" ? "doc-highlight" : ""}`}
->                  <p className="text-sm text-fg">
-                    5 · Limitations &amp; disclaimer
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed text-faint">
-                    No cryptographically relevant quantum computer (CRQC) exists
-                    today. Salvus measures forward-looking public-key exposure,
-                    not immediate theft risk. It is an educational security tool
-                    and not financial or security advice.
-                  </p>
-                </Card>
-
-                {/* 6 — Data & privacy */}
-                <Card
-                  id="doc-privacy"
-                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-privacy" ? "doc-highlight" : ""}`}
->                  <p className="text-sm text-fg">
-                    6 · Data &amp; privacy
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed text-faint">
-                    No wallet connection. No private keys. No personal data
-                    stored. Chain lookups query public chain APIs directly, and
-                    Salvus&apos;s own API routes (news, Ask Salvus) are stateless and
-                    keep nothing about your address. The browser only stores
-                    lightweight UI preferences (theme, local counter) in
-                    localStorage. Salvus only ever needs a public wallet address. Never enter a seed phrase or private key anywhere on this site.
-</p>
-                </Card>
-
-                {/* 7 — Readiness Index */}
-      <Card className="reveal p-5">
-        <p className="text-sm text-fg">7 · Readiness Index</p>
-        <p className="mt-2 text-xs leading-relaxed text-faint">
-          The Readiness Index in the sidebar is a curated scoreboard of public
-          post-quantum migration status across major chains, with per-chain
-          scheme, exposure notes, timelines, and source links. Scores are
-          reference values compiled from public announcements — not live chain
-          data, not project endorsements, and not financial advice.
-        </p>
-      </Card>
-
-      {/* 8 — About Salvus */}
-                <Card
-                  id="doc-about"
-                  className={`reveal reveal-in-view p-5 doc-section ${docHighlight === "doc-about" ? "doc-highlight" : ""}`}
->                  <p className="text-sm text-fg">8 · About Salvus</p>
-                  <p className="mt-2 text-xs leading-relaxed text-faint">
-                    Salvus (Latin for safe) was built to make quantum exposure
-                    understandable for every wallet holder before the
-                    post-quantum migration window arrives.
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-edge pt-4">
-                    <a
-                      href="https://x.com/4thsonxbt"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="focus-ring inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-xs text-white transition hover:bg-royal"
-                    >
-                      Follow on X →
-                    </a>
-                  </div>
-                </Card>
-              </div>
-            </div>
-          )}
-        </main>
+{view === "help" && helpPane}
+{view === "docs" && docsPane}
+                  </main>
         </div>
       </div>
 
