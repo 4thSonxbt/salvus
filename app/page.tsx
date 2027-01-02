@@ -2275,7 +2275,7 @@ useEffect(() => {
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="focus-ring rounded-lg p-1.5 text-[#64748B] dark:text-[rgba(255,255,255,0.64)] transition-colors hover:bg-[#F1F5F9] dark:bg-[#111214] hover:text-fg"
+            className="focus-ring rounded-lg p-1.5 text-[#64748B] dark:text-[rgba(255,255,255,0.64)] transition-colors hover:bg-[#F1F5F9] dark:hover:bg-[rgba(255,255,255,0.08)] hover:text-fg"
           >
             <Icon
               d={collapsed ? icons.chevronsRight : icons.chevronsLeft}
@@ -2301,7 +2301,7 @@ useEffect(() => {
               } ${
                 view === item.id
                   ? "border border-[#E2E8F0] dark:border-[rgba(255,255,255,0.10)] bg-white dark:bg-[#0B0B0B] text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-                  : "text-[#334155] dark:text-[rgba(255,255,255,0.86)] hover:bg-[#F1F5F9] dark:bg-[#111214]"
+                  : "text-[#334155] dark:text-[rgba(255,255,255,0.86)] hover:bg-[#F1F5F9] dark:hover:bg-[rgba(255,255,255,0.08)]"
               }`}
             >
               {view === item.id && (
@@ -2324,7 +2324,7 @@ useEffect(() => {
             onClick={resetSalvus}
             title="Refresh Salvus"
             aria-label="Refresh Salvus"
-            className={`focus-ring flex items-center rounded-xl text-[15px] tracking-tight text-[#334155] dark:text-[rgba(255,255,255,0.86)] transition-colors hover:bg-[#F1F5F9] dark:bg-[#111214] hover:text-fg ${
+            className={`focus-ring flex items-center rounded-xl text-[15px] tracking-tight text-[#334155] dark:text-[rgba(255,255,255,0.86)] transition-colors hover:bg-[#F1F5F9] dark:hover:bg-[rgba(255,255,255,0.08)] hover:text-fg ${
               collapsed ? "justify-center px-0 py-3" : "gap-3 px-3 py-3"
             }`}
           >
@@ -2408,7 +2408,7 @@ useEffect(() => {
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
                 aria-label="Close menu"
-                className="focus-ring rounded-lg p-1.5 text-[#64748B] dark:text-[rgba(255,255,255,0.64)] transition-colors hover:bg-[#F1F5F9] dark:bg-[#111214] hover:text-fg"
+                className="focus-ring rounded-lg p-1.5 text-[#64748B] dark:text-[rgba(255,255,255,0.64)] transition-colors hover:bg-[#F1F5F9] dark:hover:bg-[rgba(255,255,255,0.08)] hover:text-fg"
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
@@ -2431,7 +2431,7 @@ useEffect(() => {
                   className={`focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] tracking-tight transition-colors ${
                     view === item.id
                       ? "border border-[#E2E8F0] dark:border-[rgba(255,255,255,0.10)] bg-white dark:bg-[#0B0B0B] text-fg shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-                      : "text-[#334155] dark:text-[rgba(255,255,255,0.86)] hover:bg-[#F1F5F9] dark:bg-[#111214]"
+                      : "text-[#334155] dark:text-[rgba(255,255,255,0.86)] hover:bg-[#F1F5F9] dark:hover:bg-[rgba(255,255,255,0.08)]"
                   }`}
                 >
                   <Icon
@@ -2449,7 +2449,7 @@ useEffect(() => {
                   resetSalvus();
                   setMobileDrawerOpen(false);
                 }}
-                className="focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] tracking-tight text-[#334155] dark:text-[rgba(255,255,255,0.86)] transition-colors hover:bg-[#F1F5F9] dark:bg-[#111214] hover:text-fg"
+                className="focus-ring flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] tracking-tight text-[#334155] dark:text-[rgba(255,255,255,0.86)] transition-colors hover:bg-[#F1F5F9] dark:hover:bg-[rgba(255,255,255,0.08)] hover:text-fg"
               >
                 <Icon
                   d={icons.refresh}
