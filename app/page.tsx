@@ -89,8 +89,24 @@ const icons = {
   ),
   chat: (
     <>
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-      <path d="M12 8l.9 2.1L15 11l-2.1.9L12 14l-.9-2.1L9 11l2.1-.9z" />
+      {/* Back bubble: offset up-right, gap-separated from the front one. */}
+      <rect
+        x="10.5"
+        y="2.5"
+        width="11"
+        height="8"
+        rx="2.5"
+        fill="currentColor"
+        stroke="none"
+      />
+      {/* Front bubble with bottom-left tail; the 3 dots are evenodd holes. */}
+      <path
+        fill="currentColor"
+        stroke="none"
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M5 12.5h8.5a2.5 2.5 0 0 1 2.5 2.5v3a2.5 2.5 0 0 1-2.5 2.5H8.2L5 23.6v-3.1a2.5 2.5 0 0 1-2.5-2.5v-3a2.5 2.5 0 0 1 2.5-2.5z M6 15.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4z M8.75 15.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4z M11.5 15.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4z"
+      />
     </>
   ),
   chevronsLeft: (
