@@ -70,8 +70,18 @@ const icons = {
   ),
   refresh: (
     <>
-      <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
-      <path d="M3 3v5h5" />
+      <path d="M19.9 10.6A8 8 0 0 0 4.1 10.6" strokeWidth="2.6" />
+      <path d="M4.1 13.4A8 8 0 0 0 19.9 13.4" strokeWidth="2.6" />
+      <polygon
+        points="2,9.4 6.2,9.4 4.1,13.2"
+        fill="currentColor"
+        stroke="none"
+      />
+      <polygon
+        points="17.8,14.6 22,14.6 19.9,10.8"
+        fill="currentColor"
+        stroke="none"
+      />
     </>
   ),
   layers: (
