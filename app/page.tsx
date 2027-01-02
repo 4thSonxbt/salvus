@@ -172,8 +172,15 @@ const icons = {
   ),
   docs: (
     <>
-      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+      <path
+        d="M13.5 3H7a2.5 2.5 0 0 0-2.5 2.5v13A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5V9Z"
+        strokeWidth="2.2"
+      />
+      <path d="M13.5 3v4.5a1.5 1.5 0 0 0 1.5 1.5h4.5" strokeWidth="2.2" />
+      <path d="M8.5 11.5h7" strokeWidth="2.2" />
+      <path d="M8.5 14h7" strokeWidth="2.2" />
+      <path d="M8.5 16.5h7" strokeWidth="2.2" />
+      <path d="M8.5 19h4" strokeWidth="2.2" />
     </>
   ),
   calendarSm: (
